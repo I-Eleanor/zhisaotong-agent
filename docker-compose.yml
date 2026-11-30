@@ -10,6 +10,7 @@ services:
       - "8000:8000"
     env_file: .env.docker
     volumes:
+      - ./data:/app/data
       - chroma_data:/app/chroma_db
       - app_logs:/app/logs
     restart: unless-stopped

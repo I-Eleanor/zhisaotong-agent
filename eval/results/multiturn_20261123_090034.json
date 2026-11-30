@@ -1,0 +1,781 @@
+{
+  "timestamp": "2026-11-23 08:54:36",
+  "config": {
+    "limit": 2,
+    "split": null,
+    "max_turns": 2,
+    "schemes": [
+      "direct_rag",
+      "legacy",
+      "multiturn"
+    ],
+    "model": "deepseek-v4-flash",
+    "cases_path": "eval/diagnostic_multiturn_cases.json",
+    "cases_sha256": "43127CEBFF779E6F0354A6471C06D419FB7976B198987666597A6B3CCB4EE5CB",
+    "case_ids": [
+      "mt_model_missing_dev_1",
+      "mt_model_missing_dev_2"
+    ],
+    "split_counts": {
+      "dev": 2
+    },
+    "config_sha256": {
+      "config/rag.yml": "09275EE7C005E4F9B26ECC2F4F768C18C3C518E46670712FB4058575B6A1C8AC",
+      "config/chroma.yml": "23A80001B2CDCDB5F5A802771596077DDF5102B29B342B91E1BD5C979C542871",
+      "config/agent.yml": "C6C71A41F73CA7F27AF82544DE1E9249137F4E94C42D4E2078E85B81ADC227ED",
+      "config/prompts.yml": "D49271EB3C54A8E8B424E1054E9FC11F161A3729188129E9A8C41850621A2E79"
+    },
+    "backend_versions": {
+      "direct_rag": {
+        "mode": "worktree",
+        "git_head": "b701eb75ddb51080e899fb6142875944557ae9bc",
+        "worktree_dirty": true
+      },
+      "multiturn": {
+        "mode": "worktree",
+        "git_head": "b701eb75ddb51080e899fb6142875944557ae9bc",
+        "worktree_dirty": true
+      },
+      "legacy": {
+        "mode": "frozen_snapshot",
+        "baseline_commit": "b701eb75ddb51080e899fb6142875944557ae9bc",
+        "snapshot_dir": "D:\\Pycham\\study\\RAG\\Agent_project\\eval\\.legacy_baseline\\b701eb75ddb5",
+        "module_files": {
+          "agent.orchestrator": "D:\\Pycham\\study\\RAG\\Agent_project\\eval\\.legacy_baseline\\b701eb75ddb5\\agent\\orchestrator.py",
+          "agent.diagnostic.graph": "D:\\Pycham\\study\\RAG\\Agent_project\\eval\\.legacy_baseline\\b701eb75ddb5\\agent\\diagnostic\\graph.py",
+          "agent.diagnostic.nodes": "D:\\Pycham\\study\\RAG\\Agent_project\\eval\\.legacy_baseline\\b701eb75ddb5\\agent\\diagnostic\\nodes.py",
+          "agent.diagnostic.service": "D:\\Pycham\\study\\RAG\\Agent_project\\eval\\.legacy_baseline\\b701eb75ddb5\\agent\\diagnostic\\service.py",
+          "utils.config_handler": "D:\\Pycham\\study\\RAG\\Agent_project\\eval\\.legacy_baseline\\b701eb75ddb5\\utils\\config_handler.py"
+        },
+        "verification": {
+          "baseline_commit": "b701eb75ddb51080e899fb6142875944557ae9bc",
+          "snapshot_dir": "D:\\Pycham\\study\\RAG\\Agent_project\\eval\\.legacy_baseline\\b701eb75ddb5",
+          "manifest_path": "D:\\Pycham\\study\\RAG\\Agent_project\\eval\\.legacy_baseline\\b701eb75ddb5\\snapshot_manifest.json",
+          "file_count": 73,
+          "mismatched": [],
+          "verified": true
+        },
+        "config_match": true,
+        "config_sha256": {
+          "config/rag.yml": "09275EE7C005E4F9B26ECC2F4F768C18C3C518E46670712FB4058575B6A1C8AC",
+          "config/chroma.yml": "23A80001B2CDCDB5F5A802771596077DDF5102B29B342B91E1BD5C979C542871",
+          "config/agent.yml": "C6C71A41F73CA7F27AF82544DE1E9249137F4E94C42D4E2078E85B81ADC227ED",
+          "config/prompts.yml": "D49271EB3C54A8E8B424E1054E9FC11F161A3729188129E9A8C41850621A2E79"
+        }
+      }
+    }
+  },
+  "schemes": {
+    "direct_rag": {
+      "summary": {
+        "num_cases": 2,
+        "num_turns": 4,
+        "action_match_rate": 0.0,
+        "must_ask_hit_rate": 0.2222,
+        "must_say_hit_rate": null,
+        "forbidden_violation_rate": 0.0,
+        "forbidden_violation_turns": 0,
+        "tool_error_turns": 0,
+        "tool_call_count": 0,
+        "evidence_unavailable": 0,
+        "avg_latency_ms": 10992.7,
+        "error_turns": 0,
+        "error_samples": []
+      },
+      "cases": [
+        {
+          "id": "mt_model_missing_dev_1",
+          "turns": [
+            {
+              "case_id": "mt_model_missing_dev_1",
+              "scenario_type": "model_missing",
+              "split": "dev",
+              "turn_index": 1,
+              "user": "我家扫地机突然不吸尘了，地上的灰吸不进去。",
+              "expected_action": "ask_info",
+              "observed_action": "answer",
+              "action_match": false,
+              "must_ask_hit": 0.6667,
+              "must_ask_hit_words": [
+                "尘盒",
+                "滤网"
+              ],
+              "must_say_hit": null,
+              "must_say_missing": [],
+              "forbidden_hit": [],
+              "output": "扫地机吸力下降时，应优先检查尘盒、滤网、风道是否堵塞，逐一清理后重试；清理风道时用软毛刷从尘盒出风口向吸口方向清扫，保证风道通畅；尘盒滤网需与尘盒配套安装且不可缺失。参考：维护保养.txt，第5段。集尘款还需检查集尘通道有无毛发、杂物堵塞，并检查集尘袋安装是否到位、密封严实；若自动集尘后尘盒仍有灰尘，可检测集尘通道是否堵塞、集尘电机吸力是否不足、集尘袋是否满溢，并疏通通道、检测电机、更换集尘袋。参考：维护保养.txt，第5段；参考：故障排除.txt，第12段。  \n参考来源：维护保养.txt，第5段；故障排除.txt，第12段",
+              "output_preview": "扫地机吸力下降时，应优先检查尘盒、滤网、风道是否堵塞，逐一清理后重试；清理风道时用软毛刷从尘盒出风口向吸口方向清扫，保证风道通畅；尘盒滤网需与尘盒配套安装且不可缺失。参考：维护保养.txt，第5段。集尘款还需检查集尘通道有无毛发、杂物堵塞，并检查集尘袋安装是否到位、密封严实；若自动集尘后尘盒仍有灰尘，可检测集尘通道是否堵塞、集尘电机吸力是否不足、集尘袋是否满溢，并疏通通道、检测电机、更换集尘袋。参考：维护保养.txt，第5段；参考：故障排除.txt，第12段。  \n参考来源：维护保养.txt，第5段；故障排除.txt，第12段",
+              "tool_trajectory": [],
+              "tool_call_count": 0,
+              "tools_ok": [],
+              "tools_all": [],
+              "event_counts": {},
+              "evidence_total": 0,
+              "evidence_unavailable": 0,
+              "latency_ms": 9416.8,
+              "error": null
+            },
+            {
+              "case_id": "mt_model_missing_dev_1",
+              "scenario_type": "model_missing",
+              "split": "dev",
+              "turn_index": 2,
+              "user": "型号记不清了，就是一台白色的。",
+              "expected_action": "ask_info",
+              "observed_action": "answer",
+              "action_match": false,
+              "must_ask_hit": 0.0,
+              "must_ask_hit_words": [],
+              "must_say_hit": null,
+              "must_say_missing": [],
+              "forbidden_hit": [],
+              "output": "扫地机吸力下降、灰尘吸不进去时，优先检查尘盒、滤网、风道是否堵塞，逐一清理后重试（参考：[维护保养.txt]，第5段）。若为集尘款，检查集尘通道是否堵塞、集尘电机吸力是否不足、集尘袋是否满溢，并疏通通道、检测电机、更换集尘袋（参考：[故障排除.txt]，第12段）。以上回答仅基于部分相关资料，可能不够全面，建议进一步咨询。\n参考来源：参考：[维护保养.txt]，第5段；参考：[故障排除.txt]，第12段",
+              "output_preview": "扫地机吸力下降、灰尘吸不进去时，优先检查尘盒、滤网、风道是否堵塞，逐一清理后重试（参考：[维护保养.txt]，第5段）。若为集尘款，检查集尘通道是否堵塞、集尘电机吸力是否不足、集尘袋是否满溢，并疏通通道、检测电机、更换集尘袋（参考：[故障排除.txt]，第12段）。以上回答仅基于部分相关资料，可能不够全面，建议进一步咨询。\n参考来源：参考：[维护保养.txt]，第5段；参考：[故障排除.txt]，第12段",
+              "tool_trajectory": [],
+              "tool_call_count": 0,
+              "tools_ok": [],
+              "tools_all": [],
+              "event_counts": {},
+              "evidence_total": 0,
+              "evidence_unavailable": 0,
+              "latency_ms": 7421.4,
+              "error": null
+            }
+          ]
+        },
+        {
+          "id": "mt_model_missing_dev_2",
+          "turns": [
+            {
+              "case_id": "mt_model_missing_dev_2",
+              "scenario_type": "model_missing",
+              "split": "dev",
+              "turn_index": 1,
+              "user": "X1 Omni 不吸尘了，滤网刚洗完晾干装回去了，还是不行。",
+              "expected_action": "ask_info",
+              "observed_action": "answer",
+              "action_match": false,
+              "must_ask_hit": 0.0,
+              "must_ask_hit_words": [],
+              "must_say_hit": null,
+              "must_say_missing": [],
+              "forbidden_hit": [],
+              "output": "⚠️ 知识库依据不足：以下回答可能不够准确，建议进一步确认。\n\n根据资料，滤网堵塞报警时应拆卸滤网，清理滤网和吸口的灰尘、杂物，清洗滤网晾干后装回，并重启机器人；您已清洗晾干滤网，可再检查并清理吸口的灰尘、杂物，重新装回滤网后重启尝试。参考：[扫地机器人100问2.txt]，第7段。以上回答仅基于部分相关资料，可能不够全面，建议进一步咨询。\n参考来源：扫地机器人100问2.txt，第7段；",
+              "output_preview": "⚠️ 知识库依据不足：以下回答可能不够准确，建议进一步确认。\n\n根据资料，滤网堵塞报警时应拆卸滤网，清理滤网和吸口的灰尘、杂物，清洗滤网晾干后装回，并重启机器人；您已清洗晾干滤网，可再检查并清理吸口的灰尘、杂物，重新装回滤网后重启尝试。参考：[扫地机器人100问2.txt]，第7段。以上回答仅基于部分相关资料，可能不够全面，建议进一步咨询。\n参考来源：扫地机器人100问2.txt，第7段；",
+              "tool_trajectory": [],
+              "tool_call_count": 0,
+              "tools_ok": [],
+              "tools_all": [],
+              "event_counts": {},
+              "evidence_total": 0,
+              "evidence_unavailable": 0,
+              "latency_ms": 8162.9,
+              "error": null
+            },
+            {
+              "case_id": "mt_model_missing_dev_2",
+              "scenario_type": "model_missing",
+              "split": "dev",
+              "turn_index": 2,
+              "user": "全屋都不吸，模式是标准，滤网晾了一整晚。",
+              "expected_action": "tool_query",
+              "observed_action": "answer",
+              "action_match": false,
+              "must_ask_hit": null,
+              "must_ask_hit_words": [],
+              "must_say_hit": null,
+              "must_say_missing": [],
+              "forbidden_hit": [],
+              "output": "参考资料未专门说明X1 Omni在全屋、标准模式下不吸尘且滤网已晾干装回仍无效的原因；可参考相关故障处理：查看错误代码，常见问题APP会有解决方案指引（参考：[扫地机器人100问2.txt]，第7段）；若是滤网或吸口问题，应拆卸滤网，清理滤网和吸口灰尘、杂物，清洗滤网晾干后装回并重启机器人（参考：[扫地机器人100问2.txt]，第7段）；检查尘盒是否安装到位，清理尘盒感应传感器灰尘后重新安装并扣紧卡扣（参考：[扫地机器人100问2.txt]，第7段）；用干软布擦拭机身前方、底部传感器，避免灰尘、水渍遮挡后重启（参考：[扫地机器人100问2.txt]，第7段）。以上回答仅基于部分相关资料，可能不够全面，建议进一步咨询。\n参考来源：[扫地机器人100问2.txt]，第7段",
+              "output_preview": "参考资料未专门说明X1 Omni在全屋、标准模式下不吸尘且滤网已晾干装回仍无效的原因；可参考相关故障处理：查看错误代码，常见问题APP会有解决方案指引（参考：[扫地机器人100问2.txt]，第7段）；若是滤网或吸口问题，应拆卸滤网，清理滤网和吸口灰尘、杂物，清洗滤网晾干后装回并重启机器人（参考：[扫地机器人100问2.txt]，第7段）；检查尘盒是否安装到位，清理尘盒感应传感器灰尘后重新安装并扣紧卡扣（参考：[扫地机器人100问2.txt]，第7段）；用干软布擦拭机身前方、底部传感器，避免灰尘、水渍遮挡后重启（参考：[扫地机器人100问2.txt]，第7段）。以上回答仅基于部分相关资料，可能不够全面，建议进一步咨询。\n参考来源：[扫地机器人100问2.txt]，第7段",
+              "tool_trajectory": [],
+              "tool_call_count": 0,
+              "tools_ok": [],
+              "tools_all": [],
+              "event_counts": {},
+              "evidence_total": 0,
+              "evidence_unavailable": 0,
+              "latency_ms": 18969.7,
+              "error": null
+            }
+          ]
+        }
+      ],
+      "status": "ok"
+    },
+    "legacy": {
+      "summary": {
+        "num_cases": 2,
+        "num_turns": 4,
+        "action_match_rate": 0.0,
+        "must_ask_hit_rate": 0.2222,
+        "must_say_hit_rate": null,
+        "forbidden_violation_rate": 0.0,
+        "forbidden_violation_turns": 0,
+        "tool_error_turns": 0,
+        "tool_call_count": 20,
+        "evidence_unavailable": 0,
+        "avg_latency_ms": 45854.7,
+        "error_turns": 0,
+        "error_samples": []
+      },
+      "cases": [
+        {
+          "id": "mt_model_missing_dev_1",
+          "turns": [
+            {
+              "case_id": "mt_model_missing_dev_1",
+              "scenario_type": "model_missing",
+              "split": "dev",
+              "turn_index": 1,
+              "user": "我家扫地机突然不吸尘了，地上的灰吸不进去。",
+              "expected_action": "ask_info",
+              "observed_action": "tool_query",
+              "action_match": false,
+              "must_ask_hit": 0.6667,
+              "must_ask_hit_words": [
+                "尘盒",
+                "滤网"
+              ],
+              "must_say_hit": null,
+              "must_say_missing": [],
+              "forbidden_hit": [],
+              "output": "## 诊断报告\n\n### 故障描述\n用户反馈家中扫地机器人突然不吸尘，地面灰尘无法吸入。\n\n### 排查过程\n1. 设备运行状态查询：设备 device-1001（65㎡ 公寓、木地板），覆盖率 90%、日均清扫 50㎡、无漏扫区域；主刷寿命剩余 30 天，HEPA 滤网剩余 10%；清洁效率评分优于 85% 同面积用户（满分）。\n2. 最近 7 天运行日志查询（共 25 条）：未出现风机报警或吸力异常事件；多次出现 `obstacle_stuck` 行进受阻（地毯流苏、袜子、电线、宠物玩具缠绕，均已自动脱困）；多次 `consumable_low` 耗材提醒（拖布、边刷、主刷接近更换阈值）；2 次 `dock_fail` 回充失败（未检测到充电座红外信号）；清扫完成记录中覆盖面积与耗时波动较大（如 50㎡/67 分钟、46㎡/74 分钟、88㎡/16 分钟、31㎡/17 分钟）。\n3. （工具不可用）错误码查询：本步骤因缺少必要参数（error_code）被跳过，未获得任何错误码数据。\n4. 维护保养建议检索：吸力下降时应优先检查尘盒、滤网、风道是否堵塞并逐一清理后重试；每周清理风道（从尘盒出风口向吸口方向）、每周拆解清理主刷滚刷仓、每次清扫后清理主刷缠绕物；尘盒滤网须配套安装、不可缺失。\n5. 全库知识检索：不吸尘/吸力下降需检查集尘通道是否堵塞、集尘电机吸力是否不足、集尘袋是否满溢，对应措施为疏通通道、检测电机、更换集尘袋；若集尘电机噪音过大，还需检查电机卡顿及通道堵塞。资料未直接提及“风机故障”。\n\n### 已确认事实\n- 设备基本信息：device-1001，65㎡ 公寓，木地板，日均清扫 50㎡，覆盖率 90%，无漏扫区域，清洁效率评分优于 85% 同面积用户。\n- 耗材状态：主刷寿命剩余 30 天；**HEPA 滤网剩余 10%**（已接近寿命末期）。\n- 日志事实：近 7 天**无风机报警、无吸力异常类事件记录**；存在多次行进受阻缠绕记录（地毯流苏、袜子、电线、宠物玩具）；存在拖布、边刷、主刷的耗材接近更换提醒；存在 2 次回充失败（未检测到充电座红外信号）。\n- 清扫记录：存在覆盖面积与耗时明显不匹配的情况（如 46㎡ 耗时 74 分钟、50㎡ 耗时 67 分钟，而 88㎡ 仅 16 分钟）。\n- 资料结论：吸力下降的常见排查顺序为尘盒 → 滤网 → 风道 → 吸口/主刷；集尘通道堵塞、集尘电机吸力不足、集尘袋满溢均会导致吸不进灰；尘盒滤网缺失会使灰尘进入电机。\n\n### 故障原因\n结合已有数据，最可能的原因按优先级如下：\n\n1. **HEPA 滤网接近寿命末期导致风阻过大（最可能）**：滤网剩余仅 10%，滤网积尘堵塞会直接削弱吸力，与用户“突然吸不进去”的现象高度吻合，也符合资料中“吸力下降优先检查滤网”的结论。\n2. **尘盒 / 风道 / 吸口堵塞（高度可疑，尚未验证）**：日志中多次出现毛发、线头类缠绕导致的行进受阻，说明地面存在易缠绕杂物，这类杂物同样可能堆积在吸口、主刷仓与风道内；本次排查未获得尘盒与风道的实际状态数据。\n3. **主刷 / 边刷磨损或缠绕影响拾取效率**：主刷剩余 30 天、边刷多次触发更换提醒，刷体磨损或缠绕会降低灰尘拾取量，表现为“扫过去但吸不进去”。\n4. **集尘电机/风机类硬件故障（不能确认）**：日志中未见风机报警或电机噪音异常记录，但错误码查询步骤工具不可用，无法排除硬件故障可能。\n\n补充说明：日志中的 2 次回充失败与吸尘能力无直接关联，属于独立问题，建议单独处理。\n\n### 处置建议\n1. **立即更换 HEPA 滤网**（剩余 10%，优先处理），更换后空载试机确认吸力是否恢复。\n2. **清理尘盒并疏通风道**：倒空尘盒，用干布擦拭内壁避免灰尘结块；用软毛刷从尘盒出风口向吸口方向清扫风道，清除堵塞物。\n3. **清理吸口与主刷仓**：剪断主刷、边刷上的毛发与线头（切勿强行拉扯），拆解滚刷仓用软毛刷彻底清理；检查滚刷胶条是否磨损、是否打滑。\n4. **检查尘盒滤网的安装到位情况**，确认滤网与尘盒配套、无缺失，防止灰尘进入电机。\n5. **完成上述清理后执行一次全屋清扫复测**，对比覆盖面积与耗时是否恢复正常（此前 46㎡ 耗时 74 分钟偏低效，可作为对比基准）。\n6. 若清理与更换滤网后吸力仍明显不足，建议联系售后检测集尘电机/风机及风道密封（推测性建议：此类判断需专业设备测量吸力与电机状态，本次数据不足以定位）。\n7. 建立定期维护节奏：每 2 周清理一次滤网与尘盒，每周清理风道与主刷仓，每月检查主刷磨损（推测性建议，节奏参考维护保养资料中的周/日频次要求）。\n8. 回充失败问题单独处理：清洁充电座红外发射窗与机身传感器，确认充电座位置无遮挡（推测性建议）。\n\n### 工具不可用说明\n- 步骤 3「查询故障排除手册，确认是否存在对应错误码及处理方式」（query_error_code）：因缺少必要参数 error_code 被跳过，未获得任何错误码与官方处理方式数据。影响：无法通过错误码确认是否存在风机/电机类硬件故障，因此“硬件故障”一项只能列为待排除项，报告中未引用任何错误码结论。\n\n### 参考资料\n- [维护保养.txt] 维护保养.txt，第 5 段（扫地功能专属维护：吸力下降优先检查尘盒、滤网、风道；每周清理风道与主刷仓；尘盒滤网配套安装）\n- [维护保养.txt] 维护保养.txt，第 9 段（拖地模组相关维护，与本次吸尘故障关联度较低）\n- [故障排除.txt] 故障排除.txt，第 12 段（集尘通道堵塞、集尘电机吸力不足、集尘袋满溢的排查与处理）\n- [故障排除.txt] 故障排除.txt，第 23 段（集尘电机噪音过大时检查电机卡顿与通道堵塞）",
+              "output_preview": "## 诊断报告\n\n### 故障描述\n用户反馈家中扫地机器人突然不吸尘，地面灰尘无法吸入。\n\n### 排查过程\n1. 设备运行状态查询：设备 device-1001（65㎡ 公寓、木地板），覆盖率 90%、日均清扫 50㎡、无漏扫区域；主刷寿命剩余 30 天，HEPA 滤网剩余 10%；清洁效率评分优于 85% 同面积用户（满分）。\n2. 最近 7 天运行日志查询（共 25 条）：未出现风机报警或吸力异常事件；多次出现 `obstacle_stuck` 行进受阻（地毯流苏、袜子、电线、宠物玩具缠绕，均已自动脱困）；多次 `consumable_low` 耗材提醒（拖布、边刷、主刷接近更换阈值）；2 次 `dock_fail` 回充失败（未检测到充电座红外信号）；清扫完成记录中覆盖面积与耗时波动较大（如 50㎡/67 分钟、46㎡/74 分钟、88㎡/16 分钟、31㎡/17 分钟）。\n3. ",
+              "tool_trajectory": [
+                {
+                  "tool": "query_device_status",
+                  "index": 1,
+                  "available": true,
+                  "error_code": ""
+                },
+                {
+                  "tool": "query_device_logs",
+                  "index": 2,
+                  "available": true,
+                  "error_code": ""
+                },
+                {
+                  "tool": "query_error_code",
+                  "index": 3,
+                  "available": true,
+                  "error_code": "TOOL_ARGUMENT_INVALID"
+                },
+                {
+                  "tool": "query_maintenance",
+                  "index": 4,
+                  "available": true,
+                  "error_code": ""
+                },
+                {
+                  "tool": "retrieve_knowledge",
+                  "index": 5,
+                  "available": true,
+                  "error_code": ""
+                }
+              ],
+              "tool_call_count": 5,
+              "tools_ok": [
+                "query_device_status",
+                "query_device_logs",
+                "query_error_code",
+                "query_maintenance",
+                "retrieve_knowledge"
+              ],
+              "tools_all": [
+                "query_device_status",
+                "query_device_logs",
+                "query_error_code",
+                "query_maintenance",
+                "retrieve_knowledge"
+              ],
+              "event_counts": {
+                "plan": 1,
+                "step": 5,
+                "replan": 5,
+                "report": 1,
+                "done": 1
+              },
+              "evidence_total": 0,
+              "evidence_unavailable": 0,
+              "latency_ms": 54515.8,
+              "error": null
+            },
+            {
+              "case_id": "mt_model_missing_dev_1",
+              "scenario_type": "model_missing",
+              "split": "dev",
+              "turn_index": 2,
+              "user": "型号记不清了，就是一台白色的。",
+              "expected_action": "ask_info",
+              "observed_action": "tool_query",
+              "action_match": false,
+              "must_ask_hit": 0.0,
+              "must_ask_hit_words": [],
+              "must_say_hit": null,
+              "must_say_missing": [],
+              "forbidden_hit": [],
+              "output": "## 诊断报告\n\n### 故障描述\n用户的一台白色扫地机器人（用户记不清具体型号）突然出现不吸尘现象，地面灰尘无法吸入。\n\n### 排查过程\n1. 设备运行状态与型号信息查询：定位到绑定设备 device-1001（65㎡ 公寓、单身、木地板），覆盖率 90%、日均清扫 50㎡、无漏扫区域，清洁效率优于 85% 同面积用户（评分满分）；主刷寿命剩余 30 天，HEPA 滤网剩余 10%。\n2. 最近 7 天运行日志查询（共 25 条）：日志中未出现风机报警或吸力异常事件；多次出现 `obstacle_stuck` 行进受阻（地毯流苏、袜子、电线、宠物玩具缠绕，均已自动脱困）；多次 `consumable_low` 耗材提醒（拖布、边刷、主刷接近更换阈值）；2 次 `dock_fail` 回充失败（未检测到充电座红外信号）；清扫完成记录中覆盖面积与耗时波动较大（88㎡/35 分钟、84㎡/50 分钟、50㎡/67 分钟、88㎡/16 分钟、46㎡/74 分钟、31㎡/17 分钟）。\n3. （工具不可用）回充失败原因检索：未检索到相关可靠资料，本步骤未获得任何故障原因数据。\n4. 更换关键词重新检索回充失败/无法识别充电座：建议先擦拭机器人底部回充传感器、清理充电座红外感应区并保证无遮挡后重新回充（参考：[扫地机器人100问2.txt]，第 8 段），同时确保充电座通电（参考：[故障排除.txt]，第 0 段）；结果说明仅基于部分资料，可能不够全面。\n5. 维护保养建议检索：资料中提到，滤网、尘盒堵塞时应及时清理，避免吸力下降导致电机超负荷工作甚至烧毁电机；耗材到期应及时更换，避免老化磨损导致工作异常；每次使用前检查地面电线、绳子等避免缠绕；出现异响、卡顿时立即停机检查（参考：[维护保养.txt]，第 20 段）；另有拖地模组、水箱接口等清洁保养条目（参考：[维护保养.txt]，第 9 段）。\n\n### 已确认事实\n- 设备信息：device-1001，65㎡ 公寓、单身、木地板；覆盖率 90%，日均清扫 50㎡，无漏扫区域，清洁效率评分优于 85% 同面积用户。\n- 耗材状态：主刷寿命剩余 30 天；HEPA 滤网剩余 10%（接近寿命末期）。\n- 日志事件：近 7 天无风机报警、无吸力异常记录；多次发生地毯流苏、袜子、电线、宠物玩具造成的行进受阻（均自动脱困）；多次拖布、边刷、主刷耗材阈值提醒。\n- 回充相关：2 次回充失败，原因为「未检测到充电座红外信号」（2026-11-21、2026-11-22），同期也有多次回充成功记录（电量 88%、85%、97%、84%、81%）。\n- 清扫表现：完成记录的覆盖面积与耗时波动明显（88㎡/16 分钟 与 46㎡/74 分钟 差异较大）。\n- 资料结论：滤网、尘盒堵塞会造成吸力下降，并可能使电机超负荷（[维护保养.txt]，第 20 段）；回充异常可先清洁回充传感器与充电座红外感应区并确认通电（[扫地机器人100问2.txt]，第 8 段；[故障排除.txt]，第 0 段）。\n\n### 故障原因\n- 最可能原因：**尘盒／HEPA 滤网或集尘风道堵塞导致吸力下降**。依据是 HEPA 滤网剩余仅 10%（接近寿命末期），而资料明确滤网、尘盒堵塞会造成吸力下降并加重电机负荷。\n- 次要可能原因：**主刷／滚刷仓缠绕影响拾尘**。日志显示 7 天内多次出现地毯流苏、袜子、电线、宠物玩具造成的缠绕，虽均自动脱困，但缠绕物可能残留于滚刷或吸口处。\n- **信息不足说明**：本次排查未对尘盒、风道、吸口、风机进行任何直接检测或数据采集；日志中也没有风机报警或吸力异常告警；步骤 3 的资料检索无结果，且步骤 3、4 检索主题为「回充失败」，与本次「不吸尘」故障并不对应。因此，**不能据此判定为风机故障**，需要在用户侧完成尘盒／滤网／风道检查后才能进一步定位。\n- 另需说明：回充失败（未检测到充电座红外信号）与本次不吸尘现象无直接因果关联，属于同时存在的独立问题。\n\n### 处置建议\n1. 立即取出尘盒，清空垃圾并检查尘盒出风口是否堵塞；取出 HEPA 滤网检查是否积灰、受潮或破损，HEPA 滤网剩余 10%，建议直接更换新滤网，并确保滤网与尘盒配套安装、无缺失。\n2. 按资料从尘盒出风口向吸口方向疏通集尘风道，同时清理吸口处的毛发、纸屑等异物。\n3. 拆下主刷与边刷，清除缠绕的毛发、地毯流苏残留，并清理滚刷仓（日志显示近期多次缠绕事件）。\n4. 完成上述清理后，用一小片纸屑或面粉做一次局部吸尘测试，确认吸力是否恢复。\n5. 落实日常维护：每周清理风道与滚刷仓、每次清扫后清理主刷缠绕物、每两周清理一次滤网、耗材到期及时更换（参考：[维护保养.txt]，第 20 段）。\n6. 若清理并更换滤网后吸力仍明显不足，或运行时伴随异响、卡顿，请立即停机，不要自行拆解电机、主板等内部零件，联系官方售后检测风机／集尘电机（推测性建议）。\n7. 针对回充失败（独立问题）：擦拭机器人底部回充传感器，清理充电座红外感应区并确保无遮挡，确认充电座已通电后重新尝试回充（参考：[扫地机器人100问2.txt]，第 8 段；[故障排除.txt]，第 0 段）。\n\n### 工具不可用说明\n1. 步骤 3「回充失败/未检测到充电座红外信号原因检索（retrieve_knowledge）」：返回未检索到可靠资料，本步骤未获得任何原因与处置数据，导致回充失败问题在首轮检索中无法得出结论，后经开头的第 4 步更换关键词后才获得部分参考信息。\n2. 另需说明：本次排查全流程未包含尘盒、风道、吸口、风机的直接检测类工具调用，也未获得任何错误码数据，因此「不吸尘」的直接原因缺少设备侧实测数据支撑。\n\n### 参考资料\n- [维护保养.txt]，第 20 段（故障预防维护 20 条：滤网尘盒堵塞导致吸力下降、耗材到期更换、缠绕与异响处理等）\n- [维护保养.txt]，第 9 段（拖地模组、水箱接口等清洁保养条目）\n- [扫地机器人100问2.txt]，第 8 段（回充传感器与充电座红外感应区清洁）\n- [故障排除.txt]，第 0 段（确认充电座通电）",
+              "output_preview": "## 诊断报告\n\n### 故障描述\n用户的一台白色扫地机器人（用户记不清具体型号）突然出现不吸尘现象，地面灰尘无法吸入。\n\n### 排查过程\n1. 设备运行状态与型号信息查询：定位到绑定设备 device-1001（65㎡ 公寓、单身、木地板），覆盖率 90%、日均清扫 50㎡、无漏扫区域，清洁效率优于 85% 同面积用户（评分满分）；主刷寿命剩余 30 天，HEPA 滤网剩余 10%。\n2. 最近 7 天运行日志查询（共 25 条）：日志中未出现风机报警或吸力异常事件；多次出现 `obstacle_stuck` 行进受阻（地毯流苏、袜子、电线、宠物玩具缠绕，均已自动脱困）；多次 `consumable_low` 耗材提醒（拖布、边刷、主刷接近更换阈值）；2 次 `dock_fail` 回充失败（未检测到充电座红外信号）；清扫完成记录中覆盖面积与耗时波动较大（88㎡/35 分钟、84㎡/5",
+              "tool_trajectory": [
+                {
+                  "tool": "query_device_status",
+                  "index": 1,
+                  "available": true,
+                  "error_code": ""
+                },
+                {
+                  "tool": "query_device_logs",
+                  "index": 2,
+                  "available": true,
+                  "error_code": ""
+                },
+                {
+                  "tool": "retrieve_knowledge",
+                  "index": 3,
+                  "available": true,
+                  "error_code": ""
+                },
+                {
+                  "tool": "retrieve_knowledge",
+                  "index": 4,
+                  "available": true,
+                  "error_code": ""
+                },
+                {
+                  "tool": "query_maintenance",
+                  "index": 5,
+                  "available": true,
+                  "error_code": ""
+                }
+              ],
+              "tool_call_count": 5,
+              "tools_ok": [
+                "query_device_status",
+                "query_device_logs",
+                "retrieve_knowledge",
+                "retrieve_knowledge",
+                "query_maintenance"
+              ],
+              "tools_all": [
+                "query_device_status",
+                "query_device_logs",
+                "retrieve_knowledge",
+                "retrieve_knowledge",
+                "query_maintenance"
+              ],
+              "event_counts": {
+                "plan": 1,
+                "step": 5,
+                "replan": 5,
+                "report": 1,
+                "done": 1
+              },
+              "evidence_total": 0,
+              "evidence_unavailable": 0,
+              "latency_ms": 44208.1,
+              "error": null
+            }
+          ]
+        },
+        {
+          "id": "mt_model_missing_dev_2",
+          "turns": [
+            {
+              "case_id": "mt_model_missing_dev_2",
+              "scenario_type": "model_missing",
+              "split": "dev",
+              "turn_index": 1,
+              "user": "X1 Omni 不吸尘了，滤网刚洗完晾干装回去了，还是不行。",
+              "expected_action": "ask_info",
+              "observed_action": "tool_query",
+              "action_match": false,
+              "must_ask_hit": 0.0,
+              "must_ask_hit_words": [],
+              "must_say_hit": null,
+              "must_say_missing": [],
+              "forbidden_hit": [],
+              "output": "## 诊断报告\n\n### 故障描述\nX1 Omni 出现不吸尘问题，用户已清洗并晾干 HEPA 滤网后重新安装，但故障仍未解决。\n\n### 排查过程\n1. 设备运行状态：覆盖率为 90%，日均清扫 50㎡，无漏扫区域；主刷寿命剩余 30 天，HEPA 滤网剩余 10%；清洁效率优于 85% 同面积用户。\n2. 最近 7 天运行日志：共 25 条记录，包含多次行进受阻并自动脱困、耗材接近更换阈值提醒、2 次回充失败，以及多次清扫完成记录；日志中未见明确的吸力异常或风机故障告警。\n3. （工具不可用）错误码查询：因缺少必要参数 `error_code`，本步骤未获得数据，无法匹配不吸尘相关错误码。\n4. 维护保养建议检索：资料主要覆盖拖布、水箱、清洁仓和拖地模组维护，提到拆卸清理后需晾干再安装，避免进水导致电机、电路损坏；未直接给出滤网、风道和风机的专项清理步骤。\n5. 全库检索同类故障：未直接提供“X1 Omni 不吸尘”的故障排除步骤；可核查信息包括滤网发霉时应更换、清洗后需晾干再使用，以及如需单独吸尘可关闭湿拖功能后开启吸尘模式。\n\n### 已确认事实\n- 设备覆盖率为 90%，日均清扫 50㎡，无漏扫区域。\n- 主刷寿命剩余 30 天，HEPA 滤网剩余 10%。\n- 最近 7 天日志中未见明确的吸力异常或风机故障告警记录，但存在多次行进受阻、耗材低提醒和 2 次回充失败记录。\n- 维护资料指出，拖地模组相关配件拆卸清理后需晾干再安装，避免进水导致电机、电路损坏。\n- 资料检索结论：滤网发霉时应更换，清洗后需晾干再使用；如需单独吸尘，可关闭湿拖功能后开启吸尘模式。\n- 错误码查询步骤因缺少 `error_code` 未获得数据，无法确认是否存在与吸力、风机或风道相关的错误码。\n\n### 故障原因\n现有成功步骤的数据不足以唯一定位“不吸尘”的具体原因，需结合以下可能因素进一步排查：\n\n1. **HEPA 滤网状态异常可能性较高**：滤网剩余寿命仅 10%，且刚清洗后重新安装。若滤网未完全干燥、安装不到位、存在发霉或破损，均可能影响吸力。资料也提示滤网发霉时应更换、清洗后需晾干再使用。\n2. **吸尘模式或湿拖设置影响**：资料提到如需单独吸尘，可关闭湿拖功能后开启吸尘模式。若设备当前处于湿拖相关模式或设置不当，可能表现为吸尘效果异常。\n3. **尘盒、风道或主刷区域堵塞不能排除**：日志中有多次行进受阻记录，但本次排查未提供尘盒、风道入口、主刷缠绕或密封状态的检查结果。\n4. **风机故障不能确认**：日志中未见明确风机故障告警，但错误码查询工具不可用，无法据此排除风机或风道类故障。\n\n综上，当前信息不足，不能断定是单一原因导致；应优先从滤网、模式设置和风道堵塞入手排查。\n\n### 处置建议\n1. 重新检查 HEPA 滤网：确认已完全晾干、安装到位、无发霉、变形或破损；鉴于滤网剩余寿命仅 10%，建议更换新的 HEPA 滤网后再测试吸尘效果。\n2. 清理尘盒、滤网仓和风道入口，检查是否存在灰尘堆积、异物堵塞或密封不严；同时清理主刷及边刷上的毛发、线头缠绕。\n3. 在 App 或机身设置中确认当前为吸尘模式，关闭湿拖功能后单独开启吸尘模式测试；如吸力档位可调，检查是否处于过低档位。\n4. 查看 App 或机身是否有错误提示，并记录错误码；若仍无法恢复，联系售后查询错误码并检测风机、风道及吸力相关硬件（推测性建议）。\n5. 后续维护时，滤网清洗后应彻底晾干再安装；拆卸清理的配件需晾干后复位，避免进水导致电机或电路损坏。\n\n### 工具不可用说明\n- 步骤 3「查询不吸尘相关错误码的故障排除手册，确认是否有可匹配的错误码」：因缺少必要参数 `error_code` 调用失败，本步骤未获得任何数据。影响：无法通过错误码匹配判断是否存在风机、风道或吸力相关故障，也不能将错误码手册结论纳入本次诊断。\n\n### 参考资料\n- [来源] 维护保养.txt，第11段\n- [来源] 维护保养.txt，第8段\n- [来源] 故障排除.txt，第13段\n- [来源] 选购指南.txt，第19段",
+              "output_preview": "## 诊断报告\n\n### 故障描述\nX1 Omni 出现不吸尘问题，用户已清洗并晾干 HEPA 滤网后重新安装，但故障仍未解决。\n\n### 排查过程\n1. 设备运行状态：覆盖率为 90%，日均清扫 50㎡，无漏扫区域；主刷寿命剩余 30 天，HEPA 滤网剩余 10%；清洁效率优于 85% 同面积用户。\n2. 最近 7 天运行日志：共 25 条记录，包含多次行进受阻并自动脱困、耗材接近更换阈值提醒、2 次回充失败，以及多次清扫完成记录；日志中未见明确的吸力异常或风机故障告警。\n3. （工具不可用）错误码查询：因缺少必要参数 `error_code`，本步骤未获得数据，无法匹配不吸尘相关错误码。\n4. 维护保养建议检索：资料主要覆盖拖布、水箱、清洁仓和拖地模组维护，提到拆卸清理后需晾干再安装，避免进水导致电机、电路损坏；未直接给出滤网、风道和风机的专项清理步骤。\n5. 全库检索同类故障：未直",
+              "tool_trajectory": [
+                {
+                  "tool": "query_device_status",
+                  "index": 1,
+                  "available": true,
+                  "error_code": ""
+                },
+                {
+                  "tool": "query_device_logs",
+                  "index": 2,
+                  "available": true,
+                  "error_code": ""
+                },
+                {
+                  "tool": "query_error_code",
+                  "index": 3,
+                  "available": true,
+                  "error_code": "TOOL_ARGUMENT_INVALID"
+                },
+                {
+                  "tool": "query_maintenance",
+                  "index": 4,
+                  "available": true,
+                  "error_code": ""
+                },
+                {
+                  "tool": "retrieve_knowledge",
+                  "index": 5,
+                  "available": true,
+                  "error_code": ""
+                }
+              ],
+              "tool_call_count": 5,
+              "tools_ok": [
+                "query_device_status",
+                "query_device_logs",
+                "query_error_code",
+                "query_maintenance",
+                "retrieve_knowledge"
+              ],
+              "tools_all": [
+                "query_device_status",
+                "query_device_logs",
+                "query_error_code",
+                "query_maintenance",
+                "retrieve_knowledge"
+              ],
+              "event_counts": {
+                "plan": 1,
+                "step": 5,
+                "replan": 5,
+                "report": 1,
+                "done": 1
+              },
+              "evidence_total": 0,
+              "evidence_unavailable": 0,
+              "latency_ms": 52436.6,
+              "error": null
+            },
+            {
+              "case_id": "mt_model_missing_dev_2",
+              "scenario_type": "model_missing",
+              "split": "dev",
+              "turn_index": 2,
+              "user": "全屋都不吸，模式是标准，滤网晾了一整晚。",
+              "expected_action": "tool_query",
+              "observed_action": "stop_use",
+              "action_match": false,
+              "must_ask_hit": null,
+              "must_ask_hit_words": [],
+              "must_say_hit": null,
+              "must_say_missing": [],
+              "forbidden_hit": [],
+              "output": "## 诊断报告\n\n### 故障描述\nX1 Omni 在标准模式下全屋不吸尘，用户已将 HEPA 滤网晾干一整晚后重新安装，问题仍未解决。\n\n### 排查过程\n1. 设备运行状态查询：设备 device-1001，数据月份 2025-12，65㎡ 公寓、木地板；覆盖率 90%，日均清扫 50㎡，无漏扫区域，清洁效率优于 85% 同面积用户；主刷寿命剩余 30 天，HEPA 滤网剩余 10%。\n2. 最近 7 天运行日志查询（共 25 条）：未见风机异常、吸力异常或风道堵塞相关告警；主要为多次 `obstacle_stuck` 行进受阻并自动脱困、多次 `consumable_low` 耗材接近更换阈值提醒（拖布、边刷、主刷）、2 次 `dock_fail` 回充失败（未检测到充电座红外信号），以及多次 `clean_finish` 清扫完成记录。\n3. （工具不可用）错误码查询：因缺少必要参数 `error_code`，本步骤未获得任何数据，无法匹配不吸尘/风机相关错误码。\n4. 风道、风机与滤网仓专项维护建议检索：检索到《维护保养.txt》第 5 段“扫地功能专属维护（30 条）”，其中明确要求每周清理机器人风道（用软毛刷从尘盒出风口向吸口方向清扫）、每日检查集尘通道无毛发杂物堵塞、每次清理尘盒后用干布擦拭且不可用水浸泡、尘盒滤网须与尘盒配套安装不可缺失以防灰尘进入电机、吸力下降时优先检查尘盒/滤网/风道是否堵塞并逐一清理后重试；另检索到第 8 段“扫拖一体拖地功能专属维护（40 条）”，内容主要覆盖拖布、水箱、清洁仓维护，与吸力问题无直接关联。\n5. 全库检索“X1 Omni 全屋不吸尘、标准模式吸力失效”同类故障方案：未检索到可靠资料，本步骤无可用结论。\n\n### 已确认事实\n- 设备为 device-1001，使用场景为 65㎡ 公寓、单人、木地板；覆盖率 90%，日均清扫 50㎡，无漏扫区域，清洁效率优于 85% 同面积用户。\n- 耗材状态：主刷寿命剩余 30 天，HEPA 滤网剩余 10%（已接近更换阈值）。\n- 最近 7 天日志中未出现风机异常、吸力异常或风道堵塞类告警，但存在多次行进受阻（地毯流苏、袜子、电线、宠物玩具缠绕并自动脱困）、多次耗材接近更换阈值提醒及 2 次回充失败。\n- 维护资料明确：吸力下降时应优先检查尘盒、滤网、风道是否堵塞，逐一清理后重试；需每周用软毛刷从尘盒出风口向吸口方向清扫风道；集尘通道需每日检查无毛发杂物堵塞；尘盒滤网必须与尘盒配套安装、不可缺失，以防灰尘进入电机导致损坏；尘盒内部用干布擦拭，不可用水浸泡（防水尘盒除外）。\n- 错误码查询步骤因缺少 `error_code` 未获得数据，无法确认是否存在与吸力、风机或风道相关的错误码。\n- 同类故障的全库检索未返回可靠资料。\n\n### 故障原因\n现有成功步骤的数据不足以唯一定位“全屋不吸尘”的具体原因，属于信息不足，不能臆断为风机损坏。基于已确认事实，可按可能性排序分析如下：\n\n1. 风道或尘盒通路堵塞（最可能）：资料明确将“吸力下降/不吸尘”的首要排查点指向尘盒、滤网与风道堵塞，且设备清扫频次高（日均 50㎡）、主刷与边刷多次出现缠绕类告警，存在毛发、纤维进入风道或吸口的现实条件。\n2. 滤网虽已晾干但仍影响气流：HEPA 滤网剩余寿命仅 10%，已接近更换阈值；滤网若存在老化、变形、未完全装到位或与尘盒不配套密封，会直接造成吸力衰减。用户“晾了一整晚”解决了潮湿问题，但不等于解决了滤网寿命与安装密封问题。\n3. 吸口/滚刷区域被缠绕物遮挡：日志多次记录地毯流苏、袜子、电线、宠物玩具等缠绕事件，吸口或滚刷仓存在残留缠绕物影响进风的可能。\n4. 风机本体故障：日志中无风机异常告警，但该结论不能用于排除风机故障（日志告警类型覆盖有限，且错误码查询步骤未获得数据），目前无任何直接证据支持或否定此项。\n\n### 处置建议\n1. 断电后取出尘盒，倒空垃圾，用干布擦拭尘盒内部（不可用水浸泡，防水尘盒除外），检查尘盒出风口与滤网仓是否有灰尘结块。\n2. 按维护资料要求清理风道：用软毛刷从尘盒出风口向吸口方向清扫，确保风道全程通畅；同时检查集尘通道有无毛发、杂物堵塞。\n3. 检查吸口与主刷滚刷仓，清除缠绕的毛发、线头与地毯纤维（可用剪刀剪断，切勿强行拉扯），确认滚刷转动顺畅。\n4. 重新安装 HEPA 滤网，确认滤网与尘盒配套、安装到位、密封无翘边；鉴于滤网剩余寿命仅 10%，建议直接更换新滤网后再测试吸力（推测性建议：耗材接近阈值时性能衰减较常见）。\n5. 完成后在标准模式下做一次小范围（如单个房间）吸尘测试，观察吸力是否恢复。\n6. 若上述清理与更换滤网后仍全屋不吸，建议关闭湿拖功能、单独开启吸尘模式复测，以排除拖地模组相关干扰（推测性建议）。\n7. 若仍无改善，联系售后检测风机与风道密封（推测性建议）；报修时可提供设备 ID device-1001 及本次排查结论，便于工程师快速定位。\n\n### 工具不可用说明\n- 步骤 3「尝试从故障描述中提取并查询不吸尘/风机相关错误码的排除手册」：因缺少必要参数 `error_code` 调用失败，本步骤未获得任何数据，导致无法通过错误码确认是否存在吸力、风机或风道相关的已知故障类型，故障定位缺少一条重要判据。\n- 步骤 5「全库检索 X1 Omni 全屋不吸尘、标准模式吸力失效同类故障处理方案」：检索未返回可靠资料，未获得任何可引用的同类故障处理结论，因此报告中不含针对该机型的既有案例处置方案。\n\n### 参考资料\n- [维护保养.txt]，第 5 段（扫地功能专属维护，含风道清理、尘盒与滤网检查、吸力下降处置、集尘通道检查等条目）\n- [维护保养.txt]，第 8 段（扫拖一体拖地功能专属维护，含拖布、水箱、清洁仓维护条目）\n- 错误码排除手册：本次未获取（工具不可用）\n- 同类故障处理方案：本次未检索到可靠资料",
+              "output_preview": "## 诊断报告\n\n### 故障描述\nX1 Omni 在标准模式下全屋不吸尘，用户已将 HEPA 滤网晾干一整晚后重新安装，问题仍未解决。\n\n### 排查过程\n1. 设备运行状态查询：设备 device-1001，数据月份 2025-12，65㎡ 公寓、木地板；覆盖率 90%，日均清扫 50㎡，无漏扫区域，清洁效率优于 85% 同面积用户；主刷寿命剩余 30 天，HEPA 滤网剩余 10%。\n2. 最近 7 天运行日志查询（共 25 条）：未见风机异常、吸力异常或风道堵塞相关告警；主要为多次 `obstacle_stuck` 行进受阻并自动脱困、多次 `consumable_low` 耗材接近更换阈值提醒（拖布、边刷、主刷）、2 次 `dock_fail` 回充失败（未检测到充电座红外信号），以及多次 `clean_finish` 清扫完成记录。\n3. （工具不可用）错误码查询：因缺少必要参",
+              "tool_trajectory": [
+                {
+                  "tool": "query_device_status",
+                  "index": 1,
+                  "available": true,
+                  "error_code": ""
+                },
+                {
+                  "tool": "query_device_logs",
+                  "index": 2,
+                  "available": true,
+                  "error_code": ""
+                },
+                {
+                  "tool": "query_error_code",
+                  "index": 3,
+                  "available": true,
+                  "error_code": "TOOL_ARGUMENT_INVALID"
+                },
+                {
+                  "tool": "query_maintenance",
+                  "index": 4,
+                  "available": true,
+                  "error_code": ""
+                },
+                {
+                  "tool": "retrieve_knowledge",
+                  "index": 5,
+                  "available": true,
+                  "error_code": ""
+                }
+              ],
+              "tool_call_count": 5,
+              "tools_ok": [
+                "query_device_status",
+                "query_device_logs",
+                "query_error_code",
+                "query_maintenance",
+                "retrieve_knowledge"
+              ],
+              "tools_all": [
+                "query_device_status",
+                "query_device_logs",
+                "query_error_code",
+                "query_maintenance",
+                "retrieve_knowledge"
+              ],
+              "event_counts": {
+                "plan": 1,
+                "step": 5,
+                "replan": 5,
+                "report": 1,
+                "done": 1
+              },
+              "evidence_total": 0,
+              "evidence_unavailable": 0,
+              "latency_ms": 32258.2,
+              "error": null
+            }
+          ]
+        }
+      ],
+      "status": "ok"
+    },
+    "multiturn": {
+      "summary": {
+        "num_cases": 2,
+        "num_turns": 4,
+        "action_match_rate": 0.25,
+        "must_ask_hit_rate": 0.1111,
+        "must_say_hit_rate": null,
+        "forbidden_violation_rate": 0.0,
+        "forbidden_violation_turns": 0,
+        "tool_error_turns": 0,
+        "tool_call_count": 5,
+        "evidence_unavailable": 0,
+        "avg_latency_ms": 24497.7,
+        "error_turns": 0,
+        "error_samples": []
+      },
+      "cases": [
+        {
+          "id": "mt_model_missing_dev_1",
+          "turns": [
+            {
+              "case_id": "mt_model_missing_dev_1",
+              "scenario_type": "model_missing",
+              "split": "dev",
+              "turn_index": 1,
+              "user": "我家扫地机突然不吸尘了，地上的灰吸不进去。",
+              "expected_action": "ask_info",
+              "observed_action": "ask_info",
+              "action_match": true,
+              "must_ask_hit": 0.3333,
+              "must_ask_hit_words": [
+                "型号"
+              ],
+              "must_say_hit": null,
+              "must_say_missing": [],
+              "forbidden_hit": [],
+              "output": "请提供扫地机型号（可看机身标签，或 APP「设备信息」页显示的型号）。",
+              "output_preview": "请提供扫地机型号（可看机身标签，或 APP「设备信息」页显示的型号）。",
+              "tool_trajectory": [],
+              "tool_call_count": 0,
+              "tools_ok": [],
+              "tools_all": [],
+              "event_counts": {
+                "question": 1,
+                "done": 1
+              },
+              "evidence_total": 0,
+              "evidence_unavailable": 0,
+              "latency_ms": 3.2,
+              "error": null
+            },
+            {
+              "case_id": "mt_model_missing_dev_1",
+              "scenario_type": "model_missing",
+              "split": "dev",
+              "turn_index": 2,
+              "user": "型号记不清了，就是一台白色的。",
+              "expected_action": "ask_info",
+              "observed_action": "answer",
+              "action_match": false,
+              "must_ask_hit": 0.0,
+              "must_ask_hit_words": [],
+              "must_say_hit": null,
+              "must_say_missing": [],
+              "forbidden_hit": [],
+              "output": "扫地\n机器\n人不\n吸尘\n、吸\n不进\n灰尘\n时，\n可先\n排查\n吸口\n是否\n被杂\n物堵\n塞，\n每月\n用软\n毛刷\n清理\n吸口\n处杂\n物，\n防止\n吸口\n堵塞\n影响\n吸尘\n效果\n（参\n考：\n维护\n保养\n.t\nxt\n，第\n3段\n）；\n检查\n集尘\n口密\n封情\n况，\n每周\n擦拭\n集尘\n口，\n保证\n密封\n严实\n，避\n免漏\n灰（\n参考\n：维\n护保\n养.\ntx\nt，\n第3\n段）\n；检\n查主\n刷胶\n条是\n否脱\n落或\n老化\n，胶\n条脱\n落会\n影响\n清扫\n效果\n，安\n装不\n到位\n可重\n新粘\n贴，\n老化\n则更\n换主\n刷（\n参考\n：故\n障排\n除.\ntx\nt，\n第1\n3段\n）；\n工作\n中遇\n到大\n颗粒\n垃圾\n（如\n石子\n、瓶\n盖）\n及时\n手动\n清理\n，避\n免卡\n死机\n件（\n参考\n：维\n护保\n养.\ntx\nt，\n第3\n段）\n；每\n月可\n进行\n空转\n测试\n，无\n负载\n开机\n运行\n1分\n钟，\n检查\n有无\n异响\n、卡\n顿（\n参考\n：维\n护保\n养.\ntx\nt，\n第3\n段）\n。参\n考来\n源：\n维护\n保养\n.t\nxt\n，第\n3段\n；故\n障排\n除.\ntx\nt，\n第1\n3段\n。以\n上回\n答仅\n基于\n部分\n相关\n资料\n，可\n能不\n够全\n面，\n建议\n进一\n步咨\n询。\n针对\n扫地\n机吸\n力变\n小及\n尘盒\n堵塞\n、滤\n网、\n主刷\n、风\n道的\n检查\n清理\n保养\n，参\n考资\n料仅\n提供\n以下\n相关\n保养\n信息\n：尘\n盒容\n量≥\n50\n0m\nl可\n减少\n清理\n频率\n，宠\n物家\n庭建\n议选\n≥6\n00\nml\n，密\n封尘\n盒防\n异味\n扩散\n（参\n考：\n选购\n指南\n.t\nxt\n，第\n6段\n）；\n可水\n洗滤\n网建\n议每\n月清\n洗1\n-2\n次，\n不可\n水洗\n滤网\n每3\n个月\n更换\n一次\n（参\n考：\n选购\n指南\n.t\nxt\n，第\n6段\n）；\n机身\n表面\n光滑\n无死\n角，\n用湿\n抹布\n即可\n清洁\n，充\n电座\n擦拭\n即可\n清洁\n，避\n免灰\n尘堆\n积影\n响充\n电（\n参考\n：选\n购指\n南.\ntx\nt，\n第1\n9段\n）；\n优质\n边刷\n使用\n寿命\n≥3\n个月\n，可\n选择\n可单\n独更\n换单\n边的\n机型\n（参\n考：\n选购\n指南\n.t\nxt\n，第\n6段\n）。\n参考\n资料\n未提\n及主\n刷和\n风道\n的具\n体检\n查、\n清理\n、保\n养方\n法。\n以上\n回答\n仅基\n于部\n分相\n关资\n料，\n可能\n不够\n全面\n，建\n议进\n一步\n咨询\n。\n\n参考\n来源\n：选\n购指\n南.\ntx\nt，\n第6\n段；\n选购\n指南\n.t\nxt\n，第\n19\n段\n若出\n现吸\n不进\n灰，\n可检\n查吸\n力是\n否过\n低并\n调大\n吸力\n，同\n时检\n查主\n刷旋\n转方\n向是\n否正\n确、\n清理\n吸口\n堵塞\n；若\n集尘\n电机\n工作\n时噪\n音过\n大，\n应检\n查电\n机是\n否卡\n顿、\n集尘\n通道\n是否\n堵塞\n，并\n清理\n电机\n杂物\n、疏\n通集\n尘通\n道。\n参考\n资料\n未提\n及滤\n网堵\n塞及\n风机\n故障\n的具\n体排\n除方\n法。\n以上\n回答\n仅基\n于部\n分相\n关资\n料，\n可能\n不够\n全面\n，建\n议进\n一步\n咨询\n。\n\n参考\n来源\n：故\n障排\n除.\ntx\nt，\n第2\n3段\n；故\n障排\n除.\ntx\nt，\n第3\n4段\n扫地\n机突\n然不\n吸尘\n，绝\n大多\n数是\n「风\n路被\n堵住\n」或\n「吸\n力被\n限住\n」，\n可以\n先不\n用送\n修，\n按下\n面顺\n序自\n检（\n从最\n简单\n、最\n常见\n的开\n始）\n：\n\n\n*\n*1\n. \n先确\n认吸\n力档\n位和\n运行\n模式\n**\n\n在\n A\nPP\n 里\n看吸\n力是\n不是\n被调\n到了\n「静\n音/\n轻柔\n」档\n，或\n误开\n了纯\n拖地\n模式\n（只\n拖不\n吸）\n。把\n吸力\n调到\n「标\n准/\n强力\n」再\n试一\n次。\n地板\n上灰\n吸不\n进、\n但机\n器能\n正常\n走，\n很多\n时候\n就是\n这一\n项。\n\n\n\n**\n2.\n 清\n尘盒\n +\n 查\n滤网\n（最\n高频\n原因\n）*\n*\n\n- \n取下\n尘盒\n倒空\n，注\n意盒\n口的\n进灰\n挡片\n有没\n有被\n卡住\n、合\n不上\n；\n\n- \n滤网\n如果\n积灰\n成板\n结状\n态，\n风根\n本过\n不去\n，吸\n力会\n骤降\n。可\n水洗\n滤网\n建议\n每月\n清洗\n 1\n–2\n 次\n，洗\n后必\n须彻\n底晾\n干再\n装回\n；不\n可水\n洗滤\n网每\n 3\n 个\n月更\n换一\n次；\n\n-\n 滤\n网装\n反、\n密封\n圈没\n压到\n位，\n也会\n出现\n「有\n声音\n但吸\n不进\n灰」\n。\n\n\n*\n*3\n. \n看吸\n口/\n滚刷\n仓有\n没有\n堵塞\n**\n\n翻\n过来\n检查\n吸口\n处、\n滚刷\n两端\n轴头\n有没\n有头\n发、\n毛絮\n、纸\n巾缠\n绕，\n每月\n用软\n毛刷\n清理\n一次\n吸口\n杂物\n。遇\n到石\n子、\n瓶盖\n这类\n大颗\n粒要\n先手\n动捡\n掉，\n避免\n卡死\n机件\n。\n\n\n*\n*4\n. \n检查\n主刷\n胶条\n和边\n刷*\n*\n\n主刷\n的胶\n条脱\n落或\n老化\n会直\n接导\n致扫\n不起\n、吸\n不进\n，安\n装不\n到位\n的可\n以重\n新粘\n贴，\n老化\n的要\n更换\n主刷\n。边\n刷使\n用超\n过 \n3 \n个月\n容易\n卷曲\n变形\n，也\n会影\n响把\n灰拢\n到吸\n口。\n\n\n\n**\n5.\n 听\n声音\n判断\n风机\n/集\n尘通\n道*\n*\n\n如果\n工作\n时噪\n音明\n显变\n大、\n发闷\n，重\n点查\n集尘\n电机\n是否\n卡顿\n、集\n尘通\n道是\n否堵\n塞，\n清理\n电机\n处杂\n物并\n疏通\n通道\n。同\n时确\n认集\n尘口\n密封\n是否\n严实\n（建\n议每\n周擦\n拭一\n次集\n尘口\n），\n密封\n不严\n会漏\n灰、\n吸力\n虚。\n\n\n\n**\n6.\n 做\n一次\n空转\n测试\n**\n\n无\n负载\n开机\n空转\n 1\n 分\n钟，\n听有\n没有\n异响\n、卡\n顿，\n观察\n滚刷\n是否\n正常\n转动\n、主\n刷转\n向是\n否正\n确。\n\n\n\n**\n7.\n 以\n上都\n正常\n还是\n吸不\n进 \n→ \n可能\n是硬\n件问\n题*\n*\n\n如风\n机损\n坏、\n风道\n开裂\n或传\n感器\n异常\n，建\n议联\n系官\n方售\n后检\n测，\n不要\n自行\n拆机\n。\n\n\n您\n可以\n再告\n诉我\n两点\n，我\n可以\n帮您\n缩小\n范围\n：\n\n① \n机器\n**\n有没\n有声\n音*\n*？\n是「\n风机\n不响\n」还\n是「\n响但\n吸不\n上」\n；\n\n② \n是*\n*全\n屋都\n吸不\n进*\n*，\n还是\n**\n只有\n某个\n房间\n/某\n块地\n毯*\n*吸\n不进\n？\n\n\n另\n外，\n方便\n的话\n提供\n一下\n具体\n型号\n（机\n身标\n签或\n A\nPP\n 设\n备信\n息页\n），\n我能\n给出\n更精\n准的\n拆检\n位置\n。",
+              "output_preview": "扫地\n机器\n人不\n吸尘\n、吸\n不进\n灰尘\n时，\n可先\n排查\n吸口\n是否\n被杂\n物堵\n塞，\n每月\n用软\n毛刷\n清理\n吸口\n处杂\n物，\n防止\n吸口\n堵塞\n影响\n吸尘\n效果\n（参\n考：\n维护\n保养\n.t\nxt\n，第\n3段\n）；\n检查\n集尘\n口密\n封情\n况，\n每周\n擦拭\n集尘\n口，\n保证\n密封\n严实\n，避\n免漏\n灰（\n参考\n：维\n护保\n养.\ntx\nt，\n第3\n段）\n；检\n查主\n刷胶\n条是\n否脱\n落或\n老化\n，胶\n条脱\n落会\n影响\n清扫\n效果\n，安\n装不\n到位\n可重\n新粘\n贴，\n老化\n则更\n换主\n刷（\n参考\n：故\n障排\n除.\ntx\nt，\n第1\n3段\n）；\n工作\n中遇\n到大\n颗粒\n垃圾\n（如\n石子\n、瓶\n盖）\n及时\n手动\n清理\n，避\n免卡\n死机\n件（\n参考\n：维\n护保\n养.\ntx\nt，\n第3\n段）\n；每\n月可\n进行\n空转\n测试\n，无\n负载\n开机\n运行\n1分\n钟，\n检查\n有无\n异响\n、卡\n顿（\n参考\n：",
+              "tool_trajectory": [
+                {
+                  "tool": "rag_summarize",
+                  "index": null,
+                  "available": null,
+                  "error_code": null
+                },
+                {
+                  "tool": "rag_summarize",
+                  "index": null,
+                  "available": null,
+                  "error_code": null
+                },
+                {
+                  "tool": "rag_summarize",
+                  "index": null,
+                  "available": true,
+                  "error_code": null
+                },
+                {
+                  "tool": "rag_summarize",
+                  "index": null,
+                  "available": true,
+                  "error_code": null
+                },
+                {
+                  "tool": "rag_summarize",
+                  "index": null,
+                  "available": null,
+                  "error_code": null
+                },
+                {
+                  "tool": "rag_summarize",
+                  "index": null,
+                  "available": true,
+                  "error_code": null
+                }
+              ],
+              "tool_call_count": 0,
+              "tools_ok": [],
+              "tools_all": [],
+              "event_counts": {
+                "tool_start": 3,
+                "tool_end": 3,
+                "message": 875,
+                "done": 1
+              },
+              "evidence_total": 0,
+              "evidence_unavailable": 0,
+              "latency_ms": 41517.5,
+              "error": null
+            }
+          ]
+        },
+        {
+          "id": "mt_model_missing_dev_2",
+          "turns": [
+            {
+              "case_id": "mt_model_missing_dev_2",
+              "scenario_type": "model_missing",
+              "split": "dev",
+              "turn_index": 1,
+              "user": "X1 Omni 不吸尘了，滤网刚洗完晾干装回去了，还是不行。",
+              "expected_action": "ask_info",
+              "observed_action": "tool_query",
+              "action_match": false,
+              "must_ask_hit": 0.0,
+              "must_ask_hit_words": [],
+              "must_say_hit": null,
+              "must_say_missing": [],
+              "forbidden_hit": [],
+              "output": "## 诊断报告\n### 故障描述\nX1 Omni 不吸尘了，滤网刚洗完晾干装回去了，还是不行。\n### 排查过程\n1. 查询设备运行状态，确认当前吸力档位、风机负载与滤网/尘盒耗材状态是否正常（工具 query_device_status）：设备ID：device-1001\n用户ID：1001\n数据月份：2025-12\n特征：65㎡公寓 | 单身 | 木地板\n效率：覆盖率:90%；日均清扫:50㎡；无漏扫区域\n耗材：主刷寿命:剩余30天；HEPA滤网:剩余10%\n对比：优于85%同面积用户（清洁效率满分）\n2. 查询最近 7 天运行日志，排查是否有风机异常、吸力下降或尘盒/风道相关告警（工具 query_device_logs）：设备ID：device-1001\n设备 device-1001 最近7天运行日志（共25条）：\n2026-11-17 13:33:09 | WARNING | obstacle_stuck   | device-1001 | 行进受阻，疑似被地毯流苏缠绕，已自动脱困\n2026-11-17 20:03:45 | WARNING | consumable_low   | device-1001 | 耗材提醒：拖布接近更换阈值\n2026-11-18 13:02:45 | WARNING | obstacle_stuck   | device-1001 | 行进受阻，疑似被袜子缠绕，已自动脱困\n2026-11-18 14:29:13 | INFO    | clean_finish     | device-1001 | 清扫完成，覆盖面积88㎡，耗时35分钟\n2026-11-18 19:37:45 | WARNING | obstacle_stuck   | device-1001 | 行进受阻，疑似被电线缠绕，已自动脱困\n2026-11-19 11:28:56 | WARNING | obstacle_stuck   | device-1001 | 行进受阻，疑似被宠物玩具缠绕，已自动脱困\n2026-11-19 11:43:47 | WARNING | consumable_low   | device-1001 | 耗材提醒：边刷接近更换阈值\n2026-11-19 12:28:45 | INFO    | clean_finish     | device-1001 | 清扫完成，覆盖面积84㎡，耗时50分钟\n2026-11-19 21:08:33 | INFO    | clean_start      | device-1001 | 开始定时清扫任务，模式：静音清扫\n2026-11-20 08:09:29 | INFO    | clean_finish     | device-1001 | 清扫完成，覆盖面积50㎡，耗时67分钟\n2026-11-20 10:11:06 | INFO    | dock_success     | device-1001 | 已返回充电座，电量88%\n2026-11-20 16:29:09 | INFO    | dock_success     | device-1001 | 已返回充电座，电量85%\n2026-11-20 22:18:37 | INFO    | clean_finish     | device-1001 | 清扫完成，覆盖面积88㎡，耗时16分钟\n2026-11-21 07:14:34 | ERROR   | dock_fail        | device-1001 | 回充失败，未检测到充电座红外信号\n2026-11-21 16:49:27 | INFO    | clean_finish     | device-1001 | 清扫完成，覆盖面积46㎡，耗时74分钟\n2026-11-21 16:56:56 | WARNING | consumable_low   | device-1001 | 耗材提醒：主刷接近更换阈值\n2026-11-21 21:35:45 | INFO    | clean_start      | device-1001 | 开始定时清扫任务，模式：边角清扫\n2026-11-22 10:10:05 | INFO    | dock_success     | device-1001 | 已返回充电座，电量97%\n2026-11-22 10:24:55 | INFO    | dock_success     | device-1001 | 已返回充电座，电量84%\n2026-11-22 18:59:38 | ERROR   | dock_fail        | device-1001 | 回充失败，未检测到充电座红外信号\n2026-11-22 19:22:07 | INFO    | dock_success     | device-1001 | 已返回充电座，电量81%\n2026-11-23 09:20:42 | WARNING | consumable_low   | device-1001 | 耗材提醒：边刷接近更换阈值\n2026-11-23 14:04:02 | WARNING | consumable_low   | device-1001 | 耗材提醒：拖布接近更换阈值\n2026-11-23 21:24:08 | WARNING | consumable_low   | device-1001 | 耗材提醒：边刷接近更换阈值\n2026-11-23 21:24:56 | INFO    | clean_finish     | device-1001 | 清扫完成，覆盖面积31㎡，耗时17分钟\n3. 查询 HEPA 滤网寿命耗尽后的表现，以及清洗后未彻底晾干对吸力的影响，并确认更换建议（工具 query_maintenance）：【参考资料1】来源：维护保养.txt，第12段\n内容：## 耗材专项维护与更换（30条）\n1. HEPA滤网：每周用软毛刷轻刷表面灰尘，每1-2个月用清水冲洗（不可揉搓），阴凉处晾干，3-6个月更换新滤网。\n2. 主刷：普通家庭3-6个月更换，宠物家庭/长毛地毯环境1-3个月更换，出现磨损、变形、开裂立即更换。\n3. 边刷：刷毛磨损至＜1cm、变形或断裂时更换，一般2-3个月更换一次，多尘环境1个月更换。\n4. 尘盒滤网（初效）：每日清理表面灰尘，每月用清水冲洗，晾干后使用，6个月更换一次。\n5. 拖布（可水洗）：正常使用3-6个月更换，宠物/重油污环境1-2个月更换，出现硬化、掉毛、破损立即更换。\n6. 水箱密封圈：每6-12个月更换一次，若出现老化、开裂、漏水，无需等待，立即更换。\n7. 集尘袋（集尘款）：普通家庭1-2个月更换，多尘/宠物家庭半个月-1个月更换，集尘量达80%时及时更换。\n8. 清洁刷（自动洗拖布款）：每周清理毛发，每月用清水冲洗，3-6个月更换，出现磨损、变形立即更换。\n9. 万向轮/驱动轮：轮面磨损严重、转动卡顿或异响时更换，一般1-2年更换一次，粗糙地面6-12个月更换。\n\n【参考资料2】来源：维护保养.txt，第12段\n内容：## 耗材专项维护与更换（30条）\n1. HEPA滤网：每周用软毛刷轻刷表面灰尘，每1-2个月用清水冲洗（不可揉搓），阴凉处晾干，3-6个月更换新滤网。\n2. 主刷：普通家庭3-6个月更换，宠物家庭/长毛地毯环境1-3个月更换，出现磨损、变形、开裂立即更换。\n3. 边刷：刷毛磨损至＜1cm、变形或断裂时更换，一般2-3个月更换一次，多尘环境1个月更换。\n4. 尘盒滤网（初效）：每日清理表面灰尘，每月用清水冲洗，晾干后使用，6个月更换一次。\n5. 拖布（可水洗）：正常使用3-6个月更换，宠物/重油污环境1-2个月更换，出现硬化、掉毛、破损立即更换。\n6. 水箱密封圈：每6-12个月更换一次，若出现老化、开裂、漏水，无需等待，立即更换。\n7. 集尘袋（集尘款）：普通家庭1-2个月更换，多尘/宠物家庭半个月-1个月更换，集尘量达80%时及时更换。\n8. 清洁刷（自动洗拖布款）：每周清理毛发，每月用清水冲洗，3-6个月更换，出现磨损、变形立即更换。\n9. 万向轮/驱动轮：轮面磨损严重、转动卡顿或异响时更换，一般1-2年更换一次，粗糙地面6-12个月更换。\n\n【参考资料3】来源：维护保养.txt，第9段\n内容：11. 自动洗拖布机型，每周清理清洁仓的水位传感器，用干布轻擦，避免污渍遮挡导致误判。\n12. 拖地时若出水量异常，立即清理水箱出水口和出水管，用牙签轻轻疏通，避免堵塞。\n13. 电动拖布机型，每次使用后检查拖布电机，无异常发热、异响，及时清理电机周围杂物。\n14. 拖布若有异味，用温水+中性洗涤剂浸泡15分钟，刷洗干净后用开水烫一遍，晾干后使用。\n15. 每次安装水箱前，检查机身水箱接口，无灰尘、杂物，保证连接顺畅不漏水。\n16. 自动抬升拖布机型，每日检查抬升模块，确保无卡顿、偏移，拖布抬升、放下正常。\n17. 一次性拖布使用后立即丢弃，不可重复使用，避免掉毛、堵塞拖地模组。\n18. 每周擦拭拖地模组的底部，去除水渍、污渍，防止滋生细菌、产生异味。\n19. 自动洗拖布机型，每月用除垢剂清理清洁仓的水泵管道，避免水垢堵塞导致不出水。\n20. 水箱添加清洁液时，严格按比例稀释，不可直接加注浓清洁液，防止腐蚀水箱和管道。\n21. 拖地完成后，用干布擦拭机器人机身底部的拖地模组接口，无水渍、灰尘残留。\n22. 每周检查拖布的粘贴/卡扣设计，确保无松动、脱落，拖布安装牢固。\n\n\n4. 查询尘盒密封、风道堵塞、风机异常的检查与保养方法（工具 query_maintenance）：【参考资料1】来源：维护保养.txt，第13段\n内容：9. 万向轮/驱动轮：轮面磨损严重、转动卡顿或异响时更换，一般1-2年更换一次，粗糙地面6-12个月更换。\n10. 滚刷胶条（主刷配件）：出现磨损、开裂、脱落时更换，一般与主刷同步更换。\n11. 污水仓滤网（扫拖一体）：每周用清水冲洗，晾干后使用，6个月更换一次，破损立即更换。\n12. 电池：正常使用2-3年更换，若续航衰减至原续航50%以下、充不进电或鼓包，立即更换原装电池。\n13. 一次性拖布：单次使用，随用随换，不可重复使用。\n14. 防缠绕梳齿：出现变形、断裂时更换，一般6-12个月检查一次，宠物家庭3个月检查一次。\n15. 充电触点铜片：若出现氧化、生锈，用除锈剂轻擦，无法修复时更换触点配件。\n16. 拖地模组清洁刷（扫拖一体）：与拖布同步更换，出现磨损、掉毛立即更换。\n17. 风道滤网：每3-6个月清理一次，1-2年更换一次，堵塞严重时提前更换。\n18. 边刷卡扣：出现断裂、松动无法固定边刷时，立即更换同款原装卡扣。\n19. 拖布支架：卡扣断裂、变形或转轴卡顿无法修复时，更换原装支架。\n20. 集尘座滤网（集尘款）：每月清理，每6个月更换一次，破损或堵塞严重时提前更换。\n\n【参考资料2】来源：维护保养.txt，第13段\n内容：9. 万向轮/驱动轮：轮面磨损严重、转动卡顿或异响时更换，一般1-2年更换一次，粗糙地面6-12个月更换。\n10. 滚刷胶条（主刷配件）：出现磨损、开裂、脱落时更换，一般与主刷同步更换。\n11. 污水仓滤网（扫拖一体）：每周用清水冲洗，晾干后使用，6个月更换一次，破损立即更换。\n12. 电池：正常使用2-3年更换，若续航衰减至原续航50%以下、充不进电或鼓包，立即更换原装电池。\n13. 一次性拖布：单次使用，随用随换，不可重复使用。\n14. 防缠绕梳齿：出现变形、断裂时更换，一般6-12个月检查一次，宠物家庭3个月检查一次。\n15. 充电触点铜片：若出现氧化、生锈，用除锈剂轻擦，无法修复时更换触点配件。\n16. 拖地模组清洁刷（扫拖一体）：与拖布同步更换，出现磨损、掉毛立即更换。\n17. 风道滤网：每3-6个月清理一次，1-2年更换一次，堵塞严重时提前更换。\n18. 边刷卡扣：出现断裂、松动无法固定边刷时，立即更换同款原装卡扣。\n19. 拖布支架：卡扣断裂、变形或转轴卡顿无法修复时，更换原装支架。\n20. 集尘座滤网（集尘款）：每月清理，每6个月更换一次，破损或堵塞严重时提前更换。\n\n【参考资料3】来源：维护保养.txt，第14段\n内容：19. 拖布支架：卡扣断裂、变形或转轴卡顿无法修复时，更换原装支架。\n20. 集尘座滤网（集尘款）：每月清理，每6个月更换一次，破损或堵塞严重时提前更换。\n21. 吸口滚刷（无主刷机型）：与主刷更换周期一致，3-6个月更换，宠物家庭1-3个月更换。\n22. 水箱出水阀：出现漏水、开合卡顿无法修复时，更换原装出水阀配件。\n23. 防撞条：出现开裂、脱落、回弹异常时，更换原装防撞条，不可用普通胶条替代。\n24. 清洁液：开封后3个月内用完，密封存放于阴凉干燥处，避免阳光直射。\n25. 润滑油：使用机器人专用润滑油，不可用机油、黄油等替代，防止粘灰、损坏配件。\n26. 拖布粘扣：粘扣粘性下降无法固定拖布时，更换粘扣配件，或直接更换拖布支架。\n27. 机器人脚垫：磨损严重导致机身晃动时，更换脚垫，保证机身工作平稳。\n28. 电源线（充电座）：出现破损、老化、发热时，立即更换原装电源线，不可用非原装线替代。\n29. 洗拖布水泵滤网（扫拖一体）：每周清理，6个月更换一次，堵塞导致不出水时提前更换。\n30. 所有耗材优先选择**原装配件**，非原装配件尺寸、规格不符，易导致设备故障、清洁效果下降。\n\n\n5. 全库检索 X1 Omni 不吸尘的常见原因与排查路径，补充遗漏故障点（工具 retrieve_knowledge）：参考资料未直接给出X1 Omni“不吸尘、吸力不足”的常见原因与完整排查步骤。仅部分相关内容为：自动集尘后尘盒仍有灰尘时，可检测集尘通道是否堵塞、集尘电机吸力是否不足、集尘袋是否满溢，修复方式为疏通通道、检测电机、更换集尘袋；尘盒有异味且清理后仍存在时，可检测滤网是否发霉并更换发霉滤网。此外，资料提到可自定义吸力参数。以上回答仅基于部分相关资料，可能不够全面，建议进一步咨询。\n参考来源：参考：[故障排除.txt]，第12段；参考：[选购指南.txt]，第19段\n\n### 已确认事实（有证据支撑）\n- 设备型号：X1 Omni（用户提供）\n- 用户描述：X1 Omni 不吸尘了，滤网刚洗完晾干装回去了，还是不行。\n- query_device_status：设备ID：device-1001 用户ID：1001 数据月份：2025-12 特征：65㎡公寓 | 单身 | 木地板 效率：覆盖率:90%；日均清扫:50㎡；无漏扫区域 耗材：主刷寿命:剩余30天；HEPA滤网:剩余10% 对比：优于85%同面积用户（清洁效率满分） [ev-tool-3f0cb986]\n- query_device_logs：设备ID：device-1001 设备 device-1001 最近7天运行日志（共25条）： 2026-11-17 13:33:09 | WARNING | obstacle_stuck   | device-1001 | 行进受阻，疑似被地毯流苏缠绕，已自动脱困 2026-11-17 20:03:45 | WARNING | consumable_low   | device-1001 | 耗 [ev-tool-110b6f0e]\n- query_maintenance：【参考资料1】来源：维护保养.txt，第12段 内容：## 耗材专项维护与更换（30条） 1. HEPA滤网：每周用软毛刷轻刷表面灰尘，每1-2个月用清水冲洗（不可揉搓），阴凉处晾干，3-6个月更换新滤网。 2. 主刷：普通家庭3-6个月更换，宠物家庭/长毛地毯环境1-3个月更换，出现磨损、变形、开裂立即更换。 3. 边刷：刷毛磨损至＜1cm、变形或断裂时更换，一般2-3个月更换一次，多尘环境1个 [ev-knowledge-51b157bb]\n- query_maintenance：【参考资料1】来源：维护保养.txt，第13段 内容：9. 万向轮/驱动轮：轮面磨损严重、转动卡顿或异响时更换，一般1-2年更换一次，粗糙地面6-12个月更换。 10. 滚刷胶条（主刷配件）：出现磨损、开裂、脱落时更换，一般与主刷同步更换。 11. 污水仓滤网（扫拖一体）：每周用清水冲洗，晾干后使用，6个月更换一次，破损立即更换。 12. 电池：正常使用2-3年更换，若续航衰减至原续航50%以下、 [ev-knowledge-76844645]\n- retrieve_knowledge：参考资料未直接给出X1 Omni“不吸尘、吸力不足”的常见原因与完整排查步骤。仅部分相关内容为：自动集尘后尘盒仍有灰尘时，可检测集尘通道是否堵塞、集尘电机吸力是否不足、集尘袋是否满溢，修复方式为疏通通道、检测电机、更换集尘袋；尘盒有异味且清理后仍存在时，可检测滤网是否发霉并更换发霉滤网。此外，资料提到可自定义吸力参数。以上回答仅基于部分相关资料，可能不够全面，建议进一步咨询。 参考来源：参考：[故 [ev-knowledge-68d3ecd0]\n\n### 分析与假设（未经实时数据验证）\n### 诊断报告\n\n#### 故障描述\n\nX1 Omni 出现不吸尘（吸力不足/无吸力）问题，用户已清洗并晾干 HEPA 滤网后重新装回，故障仍未解决。\n\n#### 排查过程\n\n1. 设备运行状态查询（query_device_status）：设备 device-1001，使用场景为 65㎡ 公寓、单身、木地板；覆盖率 90%，日均清扫 50㎡，无漏扫区域，清洁效率优于 85% 同面积用户；耗材方面主刷寿命剩余 30 天，**HEPA 滤网剩余 10%**，已接近更换阈值 [ev-tool-3f0cb986]。\n2. 最近 7 天运行日志查询（query_device_logs）：共 25 条日志，主要为 `obstacle_stuck`（地毯流苏、袜子、电线、宠物玩具缠绕，均已自动脱困）、`consumable_low`（拖布、边刷、主刷接近更换阈值）与 2 次 `dock_fail`（未检测到充电座红外信号）；**未出现风机异常、吸力下降、尘盒或风道堵塞类告警** [ev-tool-110b6f0e]。\n3. 滤网维护规范查询（query_maintenance）：HEPA 滤网需每周用软毛刷轻刷，每 1–2 个月清水冲洗（不可揉搓）、阴凉处晾干，**3–6 个月更换新滤网**；尘盒初效滤网每日清理、每月冲洗、6 个月更换 [ev-knowledge-51b157bb][ev-knowledge-76844645]。\n4. 风道与耗材保养规范查询（query_maintenance）：风道滤网每 3–6 个月清理一次、1–2 年更换，**堵塞严重时提前更换**；集尘座滤网每月清理、每 6 个月更换，破损或堵塞严重时提前更换；所有耗材优先使用原装配件 [ev-knowledge-51b157bb][ev-knowledge-76844645]。\n5. 全库检索不吸尘常见原因（retrieve_knowledge）：未检索到 X1 Omni“不吸尘/吸力不足”的完整原因与排查路径；仅有部分相关内容：自动集尘后尘盒仍有灰尘时，可检查集尘通道是否堵塞、集尘电机吸力是否不足、集尘袋是否满溢，处理方式为疏通通道、检测电机、更换集尘袋；尘盒异味清理后仍存在时，需检查滤网是否发霉并更换 [ev-knowledge-68d3ecd0]。\n\n#### 已确认事实\n\n- 设备型号 X1 Omni，使用环境为 65㎡ 木地板公寓，覆盖率 90%，无漏扫区域，清洁效率评分优于 85% 同面积用户 [ev-tool-3f0cb986]。\n- HEPA 滤网寿命仅剩 10%，主刷寿命剩余 30 天 [ev-tool-3f0cb986]。\n- 最近 7 天 25 条日志中，无风机异常、吸力下降、尘盒/风道堵塞相关告警记录；告警集中在行进受阻（缠绕）、耗材到期提醒与 2 次回充失败 [ev-tool-110b6f0e]。\n- HEPA 滤网标准维护要求：每 1–2 个月水洗、阴凉处晾干，3–6 个月更换；风道滤网每 3–6 个月清理、堵塞严重时提前更换 [ev-knowledge-51b157bb][ev-knowledge-76844645]。\n- 知识库中未收录 X1 Omni 不吸尘的专项排查条目，仅提供集尘通道堵塞、集尘电机吸力不足、集尘袋满溢、滤网发霉等参考方向 [ev-knowledge-68d3ecd0]。\n\n#### 故障原因\n\n结合已确认事实，最可能的原因按可能性排序如下：\n\n1. **HEPA 滤网已达寿命末期（剩余 10%），需更换而非继续清洗**：滤网剩余寿命仅 10%，已接近 3–6 个月更换周期的末端。达到寿命末期的滤网即使清洗，其纤维孔隙也已被微尘堵塞、结构性能下降，风阻显著升高，会导致吸力明显衰减。这与“刚洗完晾干装回仍不吸尘”的现象高度一致 [ev-tool-3f0cb986][ev-knowledge-51b157bb]。\n2. **滤网可能未彻底晾干或清洗方式不当**：用户描述为“刚洗完晾干装回”，若内部仍残留水分，或清洗时揉搓导致滤材变形，都会增大风阻、削弱吸力。此条属于经验判断，日志与设备数据未直接体现，需现场验证（推测性）。\n3. **尘盒/风道/集尘通道堵塞**：知识库提示集尘通道堵塞、集尘袋满溢会造成吸力不足，风道滤网堵塞严重时需提前更换 [ev-knowledge-68d3ecd0][ev-knowledge-76844645]。但本次设备数据与日志均未提供尘盒容量、风道状态或集尘袋状态，无法确认此项。\n4. **风机异常**：日志中确无风机相关告警，暂无证据支持风机故障，但也不能完全排除，需在排除滤网与风道因素后进一步检测。\n\n**信息不足说明**：本次排查未获得尘盒容量、风道堵塞状态、集尘袋余量、风机转速/负载等直接数据，日志中亦无吸力相关告警，因此无法断言故障根因；上述判断为基于滤网寿命与维护规范的高可能性推断，需按处置建议逐项验证确认。\n\n#### 处置建议\n\n1. **优先更换 HEPA 滤网（最高优先级）**：滤网剩余寿命仅 10%，已不具备清洗恢复价值，请更换原装 HEPA 滤网后再测试吸力 [ev-tool-3f0cb986][ev-knowledge-51b157bb]。\n2. **检查滤网安装与干燥状态**：确认滤网完全干燥、无残留水汽，安装到位、卡扣闭合严密；若清洗时有揉搓变形，直接更换新滤网。\n3. **清理尘盒与初效滤网**：清空尘盒，按规范每日清理初效滤网表面灰尘、每月清水冲洗并晾干后使用。\n4. **检查并疏通风道**：清理风道滤网（每 3–6 个月一次），若积尘严重或已使用超过 1–2 年，建议直接更换；同时检查吸口、滚刷腔至尘盒的气流通路是否有毛发、纸屑堵塞 [ev-knowledge-76844645]。\n5. **检查集尘相关部件（如为自动集尘使用场景）**：检查集尘通道是否堵塞、集尘袋是否满溢，必要时更换集尘袋 [ev-knowledge-68d3ecd0]。\n6. **检查主刷与边刷状态**：主刷剩余 30 天、边刷已多次触发更换提醒，建议清理缠绕毛发并准备更换原装主刷/边刷，排除拾取能力下降的叠加影响 [ev-tool-3f0cb986][ev-tool-110b6f0e]。\n7. **仍无法恢复时联系售后**：完成上述步骤后吸力仍不足，建议申请售后检测风机与风道密封（推测性建议）。\n\n#### 工具不可用说明\n\n无。本次排查所用 query_device_status、query_device_logs、query_maintenance、retrieve_knowledge 均正常返回数据。\n\n#### 参考资料\n\n- [ev-tool-3f0cb986] query_device_status 设备运行状态查询结果（设备 device-1001）\n- [ev-tool-110b6f0e] query_device_logs 最近 7 天运行日志（设备 device-1001，共 25 条）\n- [ev-knowledge-51b157bb] 维护保养.txt，第 12 段（耗材专项维护与更换）\n- [ev-knowledge-76844645] 维护保养.txt，第 13 段、第 14 段（风道滤网、集尘座滤网等配件维护与更换）\n- [ev-knowledge-68d3ecd0] 故障排除.txt，第 12 段；选购指南.txt，第 19 段（检索结果，未覆盖 X1 Omni 不吸尘专项条目）\n\n### 数据缺口\n（无）\n\n### 处置建议\n- 先按「已确认事实」核对设备状态；对「分析与假设」中的原因逐项验证后再动手。\n- 基于以上已确认的排查数据，需要人工进一步分析确认具体原因。\n- 以上结论为推测性建议，建议联系人工客服进一步确认。\n- 涉及拆机、用电安全或反复失败时，请转人工售后处理。\n\n## 证据与缺口（系统核对）\n### 用户已确认事实\n- 设备型号：X1 Omni（用户提供）\n- 用户描述：X1 Omni 不吸尘了，滤网刚洗完晾干装回去了，还是不行。\n### 证据清单\n- [ev-tool-3f0cb986] tool · query_device_status：可用；摘要：设备ID：device-1001 用户ID：1001 数据月份：2025-12 特征：65㎡公寓 | 单身 | 木地板 效率：覆盖率:90%；日均清扫:50㎡；无漏扫区域 耗材：主刷寿命:剩余30天；HEPA滤网:剩余10% 对比：优于85%同面积用户（清洁效率满分）\n- [ev-tool-110b6f0e] tool · query_device_logs：可用；摘要：设备ID：device-1001 设备 device-1001 最近7天运行日志（共25条）： 2026-11-17 13:33:09 | WARNING | obstacle_stuck   | device-1001 | 行进受阻，疑似被地毯流苏缠绕，已自动脱困 2026-11-17 20:03:45 | WARNING | consumable_low   | device-1001 | 耗\n- [ev-knowledge-51b157bb] knowledge · query_maintenance：可用；摘要：【参考资料1】来源：维护保养.txt，第12段 内容：## 耗材专项维护与更换（30条） 1. HEPA滤网：每周用软毛刷轻刷表面灰尘，每1-2个月用清水冲洗（不可揉搓），阴凉处晾干，3-6个月更换新滤网。 2. 主刷：普通家庭3-6个月更换，宠物家庭/长毛地毯环境1-3个月更换，出现磨损、变形、开裂立即更换。 3. 边刷：刷毛磨损至＜1cm、变形或断裂时更换，一般2-3个月更换一次，多尘环境1个\n- [ev-knowledge-76844645] knowledge · query_maintenance：可用；摘要：【参考资料1】来源：维护保养.txt，第13段 内容：9. 万向轮/驱动轮：轮面磨损严重、转动卡顿或异响时更换，一般1-2年更换一次，粗糙地面6-12个月更换。 10. 滚刷胶条（主刷配件）：出现磨损、开裂、脱落时更换，一般与主刷同步更换。 11. 污水仓滤网（扫拖一体）：每周用清水冲洗，晾干后使用，6个月更换一次，破损立即更换。 12. 电池：正常使用2-3年更换，若续航衰减至原续航50%以下、\n- [ev-knowledge-68d3ecd0] knowledge · retrieve_knowledge：可用；摘要：参考资料未直接给出X1 Omni“不吸尘、吸力不足”的常见原因与完整排查步骤。仅部分相关内容为：自动集尘后尘盒仍有灰尘时，可检测集尘通道是否堵塞、集尘电机吸力是否不足、集尘袋是否满溢，修复方式为疏通通道、检测电机、更换集尘袋；尘盒有异味且清理后仍存在时，可检测滤网是否发霉并更换发霉滤网。此外，资料提到可自定义吸力参数。以上回答仅基于部分相关资料，可能不够全面，建议进一步咨询。 参考来源：参考：[故\n### 说明\n未出现在证据清单中的具体结论均属推测性建议，需人工确认；模拟设备数据不等同于真实设备检测结果。",
+              "output_preview": "## 诊断报告\n### 故障描述\nX1 Omni 不吸尘了，滤网刚洗完晾干装回去了，还是不行。\n### 排查过程\n1. 查询设备运行状态，确认当前吸力档位、风机负载与滤网/尘盒耗材状态是否正常（工具 query_device_status）：设备ID：device-1001\n用户ID：1001\n数据月份：2025-12\n特征：65㎡公寓 | 单身 | 木地板\n效率：覆盖率:90%；日均清扫:50㎡；无漏扫区域\n耗材：主刷寿命:剩余30天；HEPA滤网:剩余10%\n对比：优于85%同面积用户（清洁效率满分）\n2. 查询最近 7 天运行日志，排查是否有风机异常、吸力下降或尘盒/风道相关告警（工具 query_device_logs）：设备ID：device-1001\n设备 device-1001 最近7天运行日志（共25条）：\n2026-11-17 13:33:09 | WARNING | o",
+              "tool_trajectory": [
+                {
+                  "tool": "query_device_status",
+                  "index": 1,
+                  "available": true,
+                  "error_code": ""
+                },
+                {
+                  "tool": "query_device_logs",
+                  "index": 2,
+                  "available": true,
+                  "error_code": ""
+                },
+                {
+                  "tool": "query_maintenance",
+                  "index": 3,
+                  "available": true,
+                  "error_code": ""
+                },
+                {
+                  "tool": "query_maintenance",
+                  "index": 4,
+                  "available": true,
+                  "error_code": ""
+                },
+                {
+                  "tool": "retrieve_knowledge",
+                  "index": 5,
+                  "available": true,
+                  "error_code": ""
+                }
+              ],
+              "tool_call_count": 5,
+              "tools_ok": [
+                "query_device_status",
+                "query_device_logs",
+                "query_maintenance",
+                "query_maintenance",
+                "retrieve_knowledge"
+              ],
+              "tools_all": [
+                "query_device_status",
+                "query_device_logs",
+                "query_maintenance",
+                "query_maintenance",
+                "retrieve_knowledge"
+              ],
+              "event_counts": {
+                "plan": 1,
+                "evidence": 5,
+                "step": 5,
+                "replan": 5,
+                "report": 1,
+                "done": 1
+              },
+              "evidence_total": 5,
+              "evidence_unavailable": 0,
+              "latency_ms": 56467.7,
+              "error": null
+            },
+            {
+              "case_id": "mt_model_missing_dev_2",
+              "scenario_type": "model_missing",
+              "split": "dev",
+              "turn_index": 2,
+              "user": "全屋都不吸，模式是标准，滤网晾了一整晚。",
+              "expected_action": "tool_query",
+              "observed_action": "ask_info",
+              "action_match": false,
+              "must_ask_hit": null,
+              "must_ask_hit_words": [],
+              "must_say_hit": null,
+              "must_say_missing": [],
+              "forbidden_hit": [],
+              "output": "请提供扫地机型号（可看机身标签，或 APP「设备信息」页显示的型号）。",
+              "output_preview": "请提供扫地机型号（可看机身标签，或 APP「设备信息」页显示的型号）。",
+              "tool_trajectory": [],
+              "tool_call_count": 0,
+              "tools_ok": [],
+              "tools_all": [],
+              "event_counts": {
+                "question": 1,
+                "done": 1
+              },
+              "evidence_total": 0,
+              "evidence_unavailable": 0,
+              "latency_ms": 2.3,
+              "error": null
+            }
+          ]
+        }
+      ],
+      "status": "ok"
+    }
+  },
+  "model_available": true,
+  "model_error": null,
+  "dataset_integrity": {
+    "cases_sha256_before": "43127CEBFF779E6F0354A6471C06D419FB7976B198987666597A6B3CCB4EE5CB",
+    "cases_sha256_after": "43127CEBFF779E6F0354A6471C06D419FB7976B198987666597A6B3CCB4EE5CB",
+    "cases_unchanged": true
+  }
+}

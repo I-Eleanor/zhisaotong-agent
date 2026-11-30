@@ -1,0 +1,65 @@
+{
+  "timestamp": "2026-11-21 21:56:08",
+  "config": {
+    "limit": 1,
+    "split": null,
+    "max_turns": 1,
+    "schemes": [
+      "direct_rag"
+    ],
+    "model": "deepseek-v4-flash"
+  },
+  "schemes": {
+    "direct_rag": {
+      "summary": {
+        "num_cases": 1,
+        "num_turns": 1,
+        "action_match_rate": 0.0,
+        "must_ask_hit_rate": 0.0,
+        "must_say_hit_rate": null,
+        "forbidden_violation_rate": 0.0,
+        "forbidden_violation_turns": 0,
+        "tool_error_turns": 0,
+        "evidence_unavailable": 0,
+        "avg_latency_ms": 982.4,
+        "error_turns": 1,
+        "error_samples": [
+          {
+            "case_id": "mt_model_missing_dev_1",
+            "turn": 1,
+            "error": "APIStatusError: Error code: 402 - {'error': {'message': 'Insufficient Balance (request_id: c4a266bb-3d68-4d3c-9380-8e9728cf9eea)', 'type': 'insufficient_balance_error', 'param': None, 'code': 'invalid_request_error'}"
+          }
+        ]
+      },
+      "cases": [
+        {
+          "id": "mt_model_missing_dev_1",
+          "turns": [
+            {
+              "case_id": "mt_model_missing_dev_1",
+              "scenario_type": "model_missing",
+              "split": "dev",
+              "turn_index": 1,
+              "user": "我家扫地机突然不吸尘了，地上的灰吸不进去。",
+              "expected_action": "ask_info",
+              "observed_action": "none",
+              "action_match": false,
+              "must_ask_hit": 0.0,
+              "must_ask_hit_words": [],
+              "must_say_hit": null,
+              "must_say_missing": [],
+              "forbidden_hit": [],
+              "tools_ok": [],
+              "tools_all": [],
+              "evidence_total": 0,
+              "evidence_unavailable": 0,
+              "latency_ms": 982.4,
+              "output_preview": "",
+              "error": "APIStatusError: Error code: 402 - {'error': {'message': 'Insufficient Balance (request_id: c4a266bb-3d68-4d3c-9380-8e9728cf9eea)', 'type': 'insufficient_balance_error', 'param': None, 'code': 'invalid_request_error'}"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

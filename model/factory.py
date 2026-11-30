@@ -43,6 +43,33 @@ def _build_chat_model():
         raise ModelInvocationError("聊天模型初始化失败", original=e) from e
 
 
+def _local_embedding_identity(path: str) -> str:
+    if path and os.path.exists(path):
+        path = os.path.normcase(os.path.realpath(path))
+    return f"local-embedding:{path}:normalize=True:device=cpu"
+
+
+def effective_embedding_identity(settings: dict | None = None) -> str:
+    """返回实际模型配置身份，包含有效的本地路径覆盖及向量归一化方式。"""
+    settings = rag_conf if settings is None else settings
+    name = str(settings.get("embedding_model_name", "unknown"))
+    if name == "local-embedding":
+        override = os.getenv("LOCAL_EMBEDDING_PATH")
+        path = override if override and os.path.exists(override) else str(
+            settings.get("embedding_local_path") or ""
+        )
+        return _local_embedding_identity(path)
+    if name == "dashscope-embedding":
+        return "dashscope-embedding:text-embedding-v2"
+    return name
+
+
+def _identify_embedding(model, identity: str):
+    # Pydantic 模型也允许保存不参与序列化的运行时身份；身份对应本次实际构造参数。
+    object.__setattr__(model, "kb_embedding_identity", identity)
+    return model
+
+
 def _build_embedding_model():
     """构造 Embedding 模型实例；密钥只经环境变量读取，构造失败不泄漏密钥。"""
     validate_before_use("embedding")
@@ -53,14 +80,14 @@ def _build_embedding_model():
         if not (local_path and os.path.exists(local_path)):
             local_path = rag_conf["embedding_local_path"]
         try:
-            return SentenceTransformerEmbeddings(
+            return _identify_embedding(SentenceTransformerEmbeddings(
                 model_name=local_path,
                 model_kwargs={'device': 'cpu'},
                 encode_kwargs={
                     'normalize_embeddings': True,
                     'batch_size': 32,
                 }
-            )
+            ), _local_embedding_identity(local_path))
         except Exception as e:
             logger.error({"event": "embedding_init_error", "stage": "model", **safe_exception_fields(e)})
             raise ModelInvocationError("Embedding 模型初始化失败", original=e) from e
@@ -69,10 +96,10 @@ def _build_embedding_model():
         if not api_key:
             raise ValueError("DASHSCOPE_API_KEY 环境变量未设置，请检查 .env 文件")
         try:
-            return DashScopeEmbeddings(
+            return _identify_embedding(DashScopeEmbeddings(
                 model="text-embedding-v2",
                 dashscope_api_key=api_key
-            )
+            ), "dashscope-embedding:text-embedding-v2")
         except Exception as e:
             logger.error({"event": "embedding_init_error", "stage": "model", **safe_exception_fields(e)})
             raise ModelInvocationError("Embedding 模型初始化失败", original=e) from e

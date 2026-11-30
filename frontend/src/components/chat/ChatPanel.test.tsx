@@ -74,7 +74,8 @@ describe("ChatPanel 转人工", () => {
     await screen.findByText(/工单号：tk-c1/);
     expect(mockedCreate).toHaveBeenCalledTimes(1);
     expect(mockedCreate).toHaveBeenCalledWith(
-      expect.objectContaining({ user_question: "设备故障" })
+      expect.objectContaining({ user_question: "设备故障" }),
+      expect.any(AbortSignal)
     );
     // access_key 绝不出现在任何可读文本中
     expect(screen.queryByText(/SUPER-SECRET-KEY/)).not.toBeInTheDocument();

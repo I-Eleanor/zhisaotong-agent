@@ -1,0 +1,167 @@
+{
+  "timestamp": "2026-11-23 08:51:19",
+  "config": {
+    "limit": 1,
+    "split": null,
+    "max_turns": 1,
+    "schemes": [
+      "legacy"
+    ],
+    "model": "deepseek-v4-flash",
+    "cases_path": "eval/diagnostic_multiturn_cases.json",
+    "cases_sha256": "43127CEBFF779E6F0354A6471C06D419FB7976B198987666597A6B3CCB4EE5CB",
+    "case_ids": [
+      "mt_model_missing_dev_1"
+    ],
+    "split_counts": {
+      "dev": 1
+    },
+    "config_sha256": {
+      "config/rag.yml": "09275EE7C005E4F9B26ECC2F4F768C18C3C518E46670712FB4058575B6A1C8AC",
+      "config/chroma.yml": "23A80001B2CDCDB5F5A802771596077DDF5102B29B342B91E1BD5C979C542871",
+      "config/agent.yml": "C6C71A41F73CA7F27AF82544DE1E9249137F4E94C42D4E2078E85B81ADC227ED",
+      "config/prompts.yml": "D49271EB3C54A8E8B424E1054E9FC11F161A3729188129E9A8C41850621A2E79"
+    },
+    "backend_versions": {
+      "legacy": {
+        "mode": "frozen_snapshot",
+        "baseline_commit": "b701eb75ddb51080e899fb6142875944557ae9bc",
+        "snapshot_dir": "D:\\Pycham\\study\\RAG\\Agent_project\\eval\\.legacy_baseline\\b701eb75ddb5",
+        "module_files": {
+          "agent.orchestrator": "D:\\Pycham\\study\\RAG\\Agent_project\\eval\\.legacy_baseline\\b701eb75ddb5\\agent\\orchestrator.py",
+          "agent.diagnostic.graph": "D:\\Pycham\\study\\RAG\\Agent_project\\eval\\.legacy_baseline\\b701eb75ddb5\\agent\\diagnostic\\graph.py",
+          "agent.diagnostic.nodes": "D:\\Pycham\\study\\RAG\\Agent_project\\eval\\.legacy_baseline\\b701eb75ddb5\\agent\\diagnostic\\nodes.py",
+          "agent.diagnostic.service": "D:\\Pycham\\study\\RAG\\Agent_project\\eval\\.legacy_baseline\\b701eb75ddb5\\agent\\diagnostic\\service.py",
+          "utils.config_handler": "D:\\Pycham\\study\\RAG\\Agent_project\\eval\\.legacy_baseline\\b701eb75ddb5\\utils\\config_handler.py"
+        },
+        "verification": {
+          "baseline_commit": "b701eb75ddb51080e899fb6142875944557ae9bc",
+          "snapshot_dir": "D:\\Pycham\\study\\RAG\\Agent_project\\eval\\.legacy_baseline\\b701eb75ddb5",
+          "manifest_path": "D:\\Pycham\\study\\RAG\\Agent_project\\eval\\.legacy_baseline\\b701eb75ddb5\\snapshot_manifest.json",
+          "file_count": 73,
+          "mismatched": [],
+          "verified": true
+        },
+        "config_match": true,
+        "config_sha256": {
+          "config/rag.yml": "09275EE7C005E4F9B26ECC2F4F768C18C3C518E46670712FB4058575B6A1C8AC",
+          "config/chroma.yml": "23A80001B2CDCDB5F5A802771596077DDF5102B29B342B91E1BD5C979C542871",
+          "config/agent.yml": "C6C71A41F73CA7F27AF82544DE1E9249137F4E94C42D4E2078E85B81ADC227ED",
+          "config/prompts.yml": "D49271EB3C54A8E8B424E1054E9FC11F161A3729188129E9A8C41850621A2E79"
+        }
+      }
+    }
+  },
+  "schemes": {
+    "legacy": {
+      "summary": {
+        "num_cases": 1,
+        "num_turns": 1,
+        "action_match_rate": 0.0,
+        "must_ask_hit_rate": 0.6667,
+        "must_say_hit_rate": null,
+        "forbidden_violation_rate": 0.0,
+        "forbidden_violation_turns": 0,
+        "tool_error_turns": 0,
+        "tool_call_count": 5,
+        "evidence_unavailable": 0,
+        "avg_latency_ms": 62394.2,
+        "error_turns": 0,
+        "error_samples": []
+      },
+      "cases": [
+        {
+          "id": "mt_model_missing_dev_1",
+          "turns": [
+            {
+              "case_id": "mt_model_missing_dev_1",
+              "scenario_type": "model_missing",
+              "split": "dev",
+              "turn_index": 1,
+              "user": "我家扫地机突然不吸尘了，地上的灰吸不进去。",
+              "expected_action": "ask_info",
+              "observed_action": "tool_query",
+              "action_match": false,
+              "must_ask_hit": 0.6667,
+              "must_ask_hit_words": [
+                "尘盒",
+                "滤网"
+              ],
+              "must_say_hit": null,
+              "must_say_missing": [],
+              "forbidden_hit": [],
+              "output": "## 诊断报告\n\n### 故障描述\n用户反馈家中扫地机器人突然失去吸尘能力，地面灰尘无法被吸入。\n\n### 排查过程\n1. 设备运行状态（query_device_status）：设备 device-1001，数据月份 2025-12；使用环境为 65㎡ 公寓、木地板、单人居住；覆盖率 90%，日均清扫 50㎡，无漏扫区域；主刷寿命剩余 30 天，HEPA 滤网剩余 10%；清洁效率评分优于 85% 同面积用户。\n2. 最近 7 天运行日志（query_device_logs）：共 25 条记录。存在多次 `obstacle_stuck` 行进受阻告警（地毯流苏、袜子、电线、宠物玩具缠绕，均已自动脱困）；多次 `consumable_low` 耗材提醒（拖布、边刷、主刷接近更换阈值）；2 次 `dock_fail` 回充失败（未检测到充电座红外信号）；多次 `clean_finish` 记录，覆盖面积 31–88㎡、耗时 16–74 分钟不等。**日志中未出现风机异常或吸力下降相关告警。**\n3. 维护保养建议（query_maintenance）：返回维护保养.txt 中多段内容，涉及不同环境（潮湿、干燥多灰、厨房、卫生间、阳台、复式、镜面家具、低矮家具、门槛台阶）的保养要点，以及扫地功能专属维护（清理主刷毛发、边刷灰尘、滚刷仓、风道、尘盒、滤网等）。\n4. HEPA 滤网寿命影响检索（retrieve_knowledge）：HEPA 滤网建议每 3–6 个月更换；海绵滤网可水洗但需定期更换（来源：扫地机器人100问.pdf，第5页第10段）；玻璃纤维材质 HEPA 过滤效果优于无纺布、寿命更长（来源：选购指南.txt，第11段）。资料明确说明**未涉及 HEPA 滤网剩余 10%、吸力下降或不吸尘的具体原因与处理**。\n5. 不吸尘常见原因检索（retrieve_knowledge）：扫地机不吸尘可能与集尘通道堵塞、集尘电机吸力不足或集尘袋满溢有关；可疏通集尘通道、检测集尘电机、更换集尘袋（来源：故障排除.txt，第12段）。\n\n### 已确认事实\n- 设备基础信息：device-1001，65㎡ 公寓，木地板，单人居住，数据月份 2025-12。\n- 覆盖率 90%，日均清扫 50㎡，无漏扫区域，清洁效率评分优于 85% 同面积用户。\n- 耗材状态：主刷寿命剩余 30 天；**HEPA 滤网剩余 10%**（已接近寿命终点）。\n- 最近 7 天日志中**无风机异常、无吸力下降、无尘盒相关告警**；主要告警类型为行进受阻（缠绕，均自动脱困）、耗材接近更换阈值（拖布、边刷、主刷）、回充失败 2 次。\n- 资料结论：吸力下降时应优先检查尘盒、滤网、风道是否堵塞，逐一清理后重试（维护保养.txt，第5段第9条）；每周应清理风道（同段第5条）；尘盒滤网须与尘盒配套安装且不可缺失，防止灰尘进入电机（同段第8条）。\n- 资料结论：不吸尘可能与集尘通道堵塞、集尘电机吸力不足或集尘袋满溢有关（故障排除.txt，第12段）。\n- 资料结论：HEPA 滤网建议每 3–6 个月更换一次（扫地机器人100问.pdf，第5页第10段）。\n- 资料明确说明：未检索到针对「HEPA 滤网剩余 10%」与「吸力下降/不吸尘」直接关联的具体资料。\n\n### 故障原因\n结合已确认事实，最可能的原因按优先级如下：\n\n1. **HEPA 滤网接近寿命终点导致风阻过大（最可能）**：滤网剩余寿命仅 10%，滤网积灰饱和会显著增大气流阻力、削弱吸力。此判断有耗材数据支持，但检索资料未直接给出「剩余 10% 即导致不吸尘」的结论，属基于常识与手册维护逻辑的推断。\n2. **尘盒 / 滤网 / 风道 / 吸口堵塞**：与手册「吸力下降优先检查尘盒、滤网、风道是否堵塞」的排查顺序一致，且日志中多次出现毛发、电线、袜子等缠绕导致的受阻记录，提示地面易吸入缠绕物，存在堵塞风道或吸口的可能。此为本次未直接采集堵塞状态数据，属推断。\n3. **集尘通道堵塞、集尘电机吸力不足或集尘袋满溢**：故障排除.txt 第12段列出的常见原因，但本次日志中并无电机或吸力相关告警，无法据此确认。\n\n**信息不足说明**：本次排查未采集到尘盒是否满溢、滤网是否实际脏堵、风道是否堵塞的实时状态数据，日志中亦无风机/吸力告警，因此无法唯一确定故障原因；「电机/风机硬件失效」这一可能性缺乏任何数据支持，暂不作为结论。\n\n### 处置建议\n1. **立即更换 HEPA 滤网**：滤网剩余寿命仅 10%，属最优先处置项；更换时确认滤网与尘盒配套安装到位、无缺失，防止灰尘进入电机。\n2. **清理尘盒与吸口**：取出尘盒倒空并按手册用干布擦拭内部（不可用水浸泡，防水尘盒除外）；检查并清除吸口、主刷上的毛发与缠绕物（用剪刀剪断，切勿强行拉扯）。\n3. **疏通风道**：用软毛刷从尘盒出风口向吸口方向清扫风道，保证风道通畅。\n4. **清理主刷滚刷仓与边刷**：拆解滚刷仓清除灰尘毛发；边刷与拖布均已被系统提示接近更换阈值，建议一并更换。\n5. **完成后重试清扫并观察**：若清理与更换滤网后吸力恢复正常，则判定为耗材/堵塞问题；建议此后每 2 周清理一次滤网、每月检查主刷磨损与风道（依据维护保养.txt 第5段）。\n6. **（推测性建议）排查集尘通道与电机**：若上述清理后仍不吸尘，按故障排除.txt 第12段思路疏通集尘通道、检查集尘袋是否满溢；仍无改善则联系售后检测集尘电机/风机。\n7. **（推测性建议）顺带处理回充异常**：日志中有 2 次「未检测到充电座红外信号」的回充失败，建议擦拭充电座与机身传感器、检查充电座位置，此问题与吸尘故障无直接关联。\n\n### 工具不可用说明\n无。本次 5 个排查步骤均正常返回结果，未出现工具不可用或调用失败的情况。\n\n### 参考资料\n- 维护保养.txt，第5段（扫地功能专属维护 1–12 条，含第5、8、9条）\n- 维护保养.txt，第16段（不同环境保养建议 9–17 条）\n- 故障排除.txt，第12段（不吸尘的常见原因与处理）\n- 扫地机器人100问.pdf，第5页，第10段（HEPA 滤网更换周期）\n- 选购指南.txt，第11段（HEPA 滤网材质与寿命）\n- 设备运行状态数据（query_device_status）、最近 7 天运行日志（query_device_logs）",
+              "output_preview": "## 诊断报告\n\n### 故障描述\n用户反馈家中扫地机器人突然失去吸尘能力，地面灰尘无法被吸入。\n\n### 排查过程\n1. 设备运行状态（query_device_status）：设备 device-1001，数据月份 2025-12；使用环境为 65㎡ 公寓、木地板、单人居住；覆盖率 90%，日均清扫 50㎡，无漏扫区域；主刷寿命剩余 30 天，HEPA 滤网剩余 10%；清洁效率评分优于 85% 同面积用户。\n2. 最近 7 天运行日志（query_device_logs）：共 25 条记录。存在多次 `obstacle_stuck` 行进受阻告警（地毯流苏、袜子、电线、宠物玩具缠绕，均已自动脱困）；多次 `consumable_low` 耗材提醒（拖布、边刷、主刷接近更换阈值）；2 次 `dock_fail` 回充失败（未检测到充电座红外信号）；多次 `clean_finish` 记",
+              "tool_trajectory": [
+                {
+                  "tool": "query_device_status",
+                  "index": 1,
+                  "available": true,
+                  "error_code": ""
+                },
+                {
+                  "tool": "query_device_logs",
+                  "index": 2,
+                  "available": true,
+                  "error_code": ""
+                },
+                {
+                  "tool": "query_maintenance",
+                  "index": 3,
+                  "available": true,
+                  "error_code": ""
+                },
+                {
+                  "tool": "retrieve_knowledge",
+                  "index": 4,
+                  "available": true,
+                  "error_code": ""
+                },
+                {
+                  "tool": "retrieve_knowledge",
+                  "index": 5,
+                  "available": true,
+                  "error_code": ""
+                }
+              ],
+              "tool_call_count": 5,
+              "tools_ok": [
+                "query_device_status",
+                "query_device_logs",
+                "query_maintenance",
+                "retrieve_knowledge",
+                "retrieve_knowledge"
+              ],
+              "tools_all": [
+                "query_device_status",
+                "query_device_logs",
+                "query_maintenance",
+                "retrieve_knowledge",
+                "retrieve_knowledge"
+              ],
+              "event_counts": {
+                "plan": 1,
+                "step": 5,
+                "replan": 5,
+                "report": 1,
+                "done": 1
+              },
+              "evidence_total": 0,
+              "evidence_unavailable": 0,
+              "latency_ms": 62394.2,
+              "error": null
+            }
+          ]
+        }
+      ],
+      "status": "ok"
+    }
+  },
+  "model_available": true,
+  "model_error": null,
+  "dataset_integrity": {
+    "cases_sha256_before": "43127CEBFF779E6F0354A6471C06D419FB7976B198987666597A6B3CCB4EE5CB",
+    "cases_sha256_after": "43127CEBFF779E6F0354A6471C06D419FB7976B198987666597A6B3CCB4EE5CB",
+    "cases_unchanged": true
+  }
+}

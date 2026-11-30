@@ -11,6 +11,9 @@ chroma_db/
 logs/
 .workbuddy/
 .env
+.env.docker
+.codex/
+.gh-config/
 .git/
 .github/
 tests/
@@ -26,3 +29,12 @@ app.py.deprecated
 .streamlit/
 .streamlit-deprecated/
 archive/
+
+# 本地运行状态和依赖不能进入发布镜像。
+data/*.db
+data/*.db-*
+eval/.legacy_baseline/
+frontend/node_modules/
+frontend/dist/
+.mypy_cache/
+.ruff_cache/

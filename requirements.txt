@@ -23,6 +23,7 @@ langchain-chroma==1.1.0
 # ---- RAG / 向量库 ----
 chromadb==1.5.7
 sentence-transformers==5.4.0
+pypdf==7.2.0                  # PDF 知识文档解析（PyPDFLoader 运行依赖）
 
 # 说明：前端已迁移至 React（frontend/，独立镜像），无需在后端镜像安装 Streamlit。
 

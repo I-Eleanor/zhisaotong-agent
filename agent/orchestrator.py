@@ -10,12 +10,14 @@
 对外仅提供同步 execute()：API 层统一通过 SSE bridge（线程 + 有界队列）
 桥接到 FastAPI 异步路由，避免同一链路存在多套异步方案。
 """
+import inspect
 import threading
 from collections.abc import Iterator
 
 from langchain_core.messages import HumanMessage, SystemMessage
 
 from agent.conversation_agent import ConversationAgent
+from agent.diagnostic.slots import has_fault_symptom, has_strong_knowledge_marker
 from agent.diagnostic_agent import get_diagnostic_agent
 from agent.events import (
     EVENT_TYPE_DONE,
@@ -94,10 +96,29 @@ class Orchestrator:
     # ----------------------------------------------------------- 意图路由
 
     def route(self, user_query: str) -> RouteResult:
-        """返回 MODE_CONVERSATION 或 MODE_DIAGNOSTIC。"""
+        """返回 MODE_CONVERSATION 或 MODE_DIAGNOSTIC。
+
+        优先级（修复「为什么我的扫地机不吸尘」被知识词抢路由）：
+            1. 强知识问询且无具体症状（常见故障有哪些 / 如何保养）→ 对话；
+            2. 具体故障症状（不吸尘/漏水/异响…）→ 诊断；
+            3. 其余知识问询模式 → 对话；
+            4. 宽泛诊断关键词（故障/报错/异常…）→ 诊断；
+            5. 轻量 LLM 分类。
+        「为什么我的扫地机不吸尘」命中具体症状，优先诊断。
+        """
         q = (user_query or "").lower()
 
-        # 先检查是否为知识问询（即使命中诊断关键词也优先对话）
+        # 1. 强知识问询优先（仅当没有具体故障症状时）
+        if has_strong_knowledge_marker(q) and not has_fault_symptom(q):
+            logger.info({"event": "route_strong_knowledge", "mode": MODE_CONVERSATION})
+            return MODE_CONVERSATION
+
+        # 2. 具体故障症状
+        if has_fault_symptom(q):
+            logger.info({"event": "route_fault_symptom", "mode": MODE_DIAGNOSTIC})
+            return MODE_DIAGNOSTIC
+
+        # 3. 一般知识问询
         for pat in KNOWLEDGE_PATTERNS:
             if pat in q:
                 logger.info({"event": "route_knowledge_pattern", "pattern": pat, "mode": MODE_CONVERSATION})
@@ -137,6 +158,10 @@ class Orchestrator:
         history: list | None = None,
         mode: str | None = None,
         conversation_id: str | None = None,
+        diagnostic_state: dict | None = None,
+        answers: list[dict] | None = None,
+        sink: dict | None = None,
+        handoff_context: dict | None = None,
     ) -> Iterator[AgentEvent]:
         """统一同步执行入口，返回 SSE/UI 可消费的 AgentEvent 流。
 
@@ -147,6 +172,10 @@ class Orchestrator:
 
         conversation_id：前端会话内稳定的会话标识。若提供，则人工接管检测
         优先使用它定位活动工单；未提供时回退到从 history 推导。
+
+        diagnostic_state / answers / sink：诊断恢复场景的持久化状态、用户补充
+        信息与最终状态回传容器（由 API 层持久化）；handoff_context：转人工时
+        随工单提交的排查摘要（已确认事实/缺口/证据引用）。
         """
         # 会话标识：显式提供优先；否则从 history 推导作为弱关联
         effective_cid = conversation_id or self._conversation_id(history)
@@ -154,7 +183,11 @@ class Orchestrator:
         # 用户显式转人工：最高优先级，先于一切路由（含显式 mode）
         keyword = match_handoff_keyword(user_query)
         if keyword:
-            yield from self._run_handoff(user_query, history, keyword, conversation_id=effective_cid)
+            yield from self._run_handoff(
+                user_query, history, keyword,
+                conversation_id=effective_cid,
+                handoff_context=handoff_context,
+            )
             return
 
         # 人工接管期间：模型停手，不参与回复；用户新消息写入工单实时对话日志，
@@ -183,14 +216,29 @@ class Orchestrator:
         logger.info({"event": "orchestrator_execute", "mode": effective_mode, "query": log_safe_text(user_query)})
 
         if effective_mode == MODE_DIAGNOSTIC:
-            yield from self.diagnostic_agent.run(user_query)
+            # 会话历史作为诊断上下文（规划/报告参考此前对话；设备数据仍实时查询）
+            extra = {
+                "prior_state": diagnostic_state,
+                "answers": answers,
+                "sink": sink,
+            }
+            try:
+                params = inspect.signature(self.diagnostic_agent.run).parameters
+                if params and not any(
+                    p.kind is inspect.Parameter.VAR_KEYWORD for p in params.values()
+                ):
+                    extra = {k: v for k, v in extra.items() if k in params}
+            except (TypeError, ValueError):
+                pass
+            yield from self.diagnostic_agent.run(user_query, history, **extra)
         else:
             yield from self.conversation_agent.stream(user_query, history)
 
     # ----------------------------------------------------------- 转人工闭环
 
     def _run_handoff(self, user_query: str, history: list | None, keyword: str,
-                     conversation_id: str | None = None) -> Iterator[AgentEvent]:
+                     conversation_id: str | None = None,
+                     handoff_context: dict | None = None) -> Iterator[AgentEvent]:
         """命中转人工关键词：先报 handoff_suggested，再尝试创建工单。
 
         事件顺序：handoff_suggested → (handoff_created | error) → done。
@@ -218,15 +266,31 @@ class Orchestrator:
             return
 
         try:
-            result = self.handoff_tickets.create(
-                user_question=user_query.strip(),
-                conversation_id=conversation_id or self._conversation_id(history),
-                recent_conversations=history or [],
-                conversation_summary=self._conversation_summary(history),
-                retrieval_sources=None,
-                diagnostic_result="",
-                handoff_reason="user_request",
-            )
+            context = handoff_context or {}
+            create_kwargs = {
+                "user_question": user_query.strip(),
+                "user_id": context.get("user_id") or "",
+                "conversation_id": conversation_id or self._conversation_id(history),
+                "recent_conversations": history or [],
+                "conversation_summary": self._conversation_summary(history),
+                "retrieval_sources": context.get("references"),
+                "diagnostic_result": context.get("report", ""),
+                "handoff_reason": "user_request",
+                "diagnosis_id": context.get("diagnosis_id"),
+                "diagnosis_version": context.get("diagnosis_version"),
+                "evidence_summary": context.get("evidence_summary"),
+                "pending_question": context.get("pending_question"),
+                "client_message_id": context.get("client_message_id"),
+            }
+            try:
+                cparams = inspect.signature(self.handoff_tickets.create).parameters
+                if cparams and not any(
+                    p.kind is inspect.Parameter.VAR_KEYWORD for p in cparams.values()
+                ):
+                    create_kwargs = {k: v for k, v in create_kwargs.items() if k in cparams}
+            except (TypeError, ValueError):
+                pass
+            result = self.handoff_tickets.create(**create_kwargs)
         except Exception as e:
             logger.error({
                 "event": "handoff_ticket_create_failed",
@@ -279,7 +343,8 @@ class Orchestrator:
         """从 history 中提取会话标识：优先取首条 user 消息（弱会话关联）。"""
         for message in history or []:
             if isinstance(message, dict) and message.get("role") == "user":
-                return message.get("content", "")[:64]
+                content = message.get("content", "")
+                return content[:64] if isinstance(content, str) else None
         return None
 
     @staticmethod

@@ -25,6 +25,7 @@ from typing import TYPE_CHECKING
 from fastapi import HTTPException, Request
 
 from utils import error_codes
+from utils.config_handler import chroma_conf
 from utils.exceptions import ContainerStateError
 from utils.logger_handler import logger, safe_exception_fields
 from utils.request_context import get_request_id
@@ -34,6 +35,8 @@ if TYPE_CHECKING:
     from langchain_core.language_models.chat_models import BaseChatModel
 
     from agent.orchestrator import Orchestrator
+    from agent.services.session_store import ConversationSessionStore
+    from rag.kb_sync import KbSyncService
     from rag.rag_service import RagSummarizeService
     from rag.vector_store import VectorStoreService
 
@@ -80,7 +83,14 @@ class AppContainer:
         self._vector_store: VectorStoreService | None = None
         self._rag_service: RagSummarizeService | None = None
         self._orchestrator: Orchestrator | None = None
+        self._session_store: ConversationSessionStore | None = None
+        self._diagnosis_store = None
+        self._kb_sync: KbSyncService | None = None
         self._state = ContainerState.OPEN
+        self._close_deferred = False
+        self._active_rebuilds = 0
+        self._kb_cancel_event = None
+        self._kb_close_ready = None
 
     # ------------------------------------------- 懒加载资源（双检锁，线程安全）
     @property
@@ -147,6 +157,92 @@ class AppContainer:
                     self._state = ContainerState.OPEN
         return self._orchestrator
 
+    @property
+    def session_store(self) -> ConversationSessionStore:
+        """轻量对话会话存储（内存实现，无重型资源；懒创建 + 双检锁）。"""
+        if self._session_store is None:
+            with self._lock:
+                if self._state is ContainerState.CLOSING:
+                    raise ContainerStateError(_CLOSING_ACCESS_MSG)
+                if self._session_store is None:
+                    from agent.services.session_store import ConversationSessionStore
+                    self._session_store = ConversationSessionStore()
+        return self._session_store
+
+    @property
+    def diagnosis_store(self):
+        """诊断状态持久化存储（SQLite 标准库；默认落项目 data/ 目录）。
+
+        路径由 DIAGNOSIS_DB_PATH 覆盖；构造时自动迁移并把残留 running
+        记录标记为 failed（服务重启），避免悬挂诊断。
+        """
+        if self._diagnosis_store is None:
+            with self._lock:
+                if self._state is ContainerState.CLOSING:
+                    raise ContainerStateError(_CLOSING_ACCESS_MSG)
+                if self._diagnosis_store is None:
+                    from agent.diagnostic.state_store import DiagnosisStore
+                    self._diagnosis_store = DiagnosisStore()
+        return self._diagnosis_store
+
+    @property
+    def kb_sync(self) -> KbSyncService:
+        """知识库同步队列（上传/删除/手动/轮询共用）。
+
+        构造只读配置，不加载模型/向量库；真正构建时才通过 provider 懒加载
+        `self.vector_store`，因此启动阶段不因轮询而加载 Embedding。
+        """
+        if self._kb_sync is None:
+            with self._lock:
+                if self._state is ContainerState.CLOSING:
+                    raise ContainerStateError(_CLOSING_ACCESS_MSG)
+                if self._kb_sync is None:
+                    from rag.kb_sync import KbSyncService
+                    self._kb_sync = KbSyncService(
+                        lambda: self.vector_store, dict(chroma_conf)
+                    )
+                    self._state = ContainerState.OPEN
+        return self._kb_sync
+
+    def run_knowledge_rebuild(self, make_response):
+        """在线程池中重建并组装响应；活动计数仅用于关闭时保留在用资源。"""
+        from rag.kb_sync import BuildCancellation
+        from rag.vector_store import VectorStoreService
+
+        with self._lock:
+            if self._state is ContainerState.CLOSING:
+                raise ContainerStateError(_CLOSING_ACCESS_MSG)
+            if self._kb_cancel_event is None:
+                self._kb_cancel_event = BuildCancellation()
+            cancellation = self._kb_cancel_event
+            self._active_rebuilds += 1
+        try:
+            vector_store = self.vector_store
+            result = (
+                vector_store.rebuild(cancel_event=cancellation)
+                if isinstance(vector_store, VectorStoreService) else vector_store.rebuild()
+            )
+            return make_response(vector_store, result)
+        finally:
+            callback = None
+            with self._lock:
+                self._active_rebuilds -= 1
+                if self._active_rebuilds == 0:
+                    callback, self._kb_close_ready = self._kb_close_ready, None
+            if callback is not None:
+                callback()
+
+    def start_background_sync(self) -> bool:
+        """按配置启动低频轮询（默认关闭）；失败只记日志，不阻断应用启动。"""
+        try:
+            return self.kb_sync.start_poller()
+        except Exception as e:
+            logger.warning({
+                "event": "kb_poller_start_failed",
+                **safe_exception_fields(e),
+            })
+            return False
+
     def _build_orchestrator(self) -> Orchestrator:
         """用容器管理的依赖组装 Orchestrator：模型、RAG、知识工具全部注入。"""
         from agent.conversation_agent import ConversationAgent
@@ -195,8 +291,8 @@ class AppContainer:
           False，正是本任务修复的竞态）；
         - 创建与 close 快照共用同一把锁：close 等锁期间创建的资源必然
           被快照接管并释放，不泄漏；
-        - 并发 close()：后到者在 Condition 上等待进行中的关闭完成再返回
-          （任何 close() 返回即 CLOSED），不重复释放；
+        - 并发 close() 不重复释放；同步构建超过停止期限时返回 CLOSING，
+          由工作线程在 release_build 后完成依赖释放，不无界等待模型调用；
         - CLOSED 后首次资源访问重新懒加载回到 OPEN（显式重建）。
 
         释放语义（P1-14 保持不变）：
@@ -215,10 +311,17 @@ class AppContainer:
         """
         with self._lock:
             while self._state is ContainerState.CLOSING:
-                self._close_done.wait()  # 并发 close：等待进行中的关闭完成
+                if self._close_deferred:
+                    return
+                self._close_done.wait_for(
+                    lambda: self._state is not ContainerState.CLOSING or self._close_deferred
+                )
             if self._state is ContainerState.CLOSED:
-                return  # 幂等：已关闭（前次 close 已完成）
+                return
             self._state = ContainerState.CLOSING
+            self._close_deferred = False
+            sync = self._kb_sync
+            cancellation = self._kb_cancel_event
             resources: list[tuple[str, object]] = [
                 ("orchestrator", self._orchestrator),
                 ("rag_service", self._rag_service),
@@ -226,11 +329,41 @@ class AppContainer:
                 ("embedding_model", self._embedding_model),
                 ("chat_model", self._chat_model),
             ]
+            self._kb_sync = None
             self._orchestrator = None
             self._rag_service = None
             self._vector_store = None
             self._embedding_model = None
             self._chat_model = None
+            # 会话存储为纯内存对象（无 close()），仅清空引用保持
+            # "CLOSING/CLOSED 时引用必为 None" 的生命周期不变式
+            self._session_store = None
+            self._diagnosis_store = None
+        from rag.kb_sync import KbSyncService
+
+        if cancellation is not None:
+            cancellation.request()
+        if isinstance(sync, KbSyncService):
+            stopped = sync.stop(on_stopped=lambda: self._sync_stopped(resources))
+            if not stopped:
+                with self._lock:
+                    if self._state is ContainerState.CLOSING:
+                        self._close_deferred = True
+                    self._close_done.notify_all()
+            return
+        self._sync_stopped([("kb_sync", sync), *resources])
+
+    def _sync_stopped(self, resources: list[tuple[str, object]]) -> None:
+        with self._lock:
+            if self._active_rebuilds:
+                self._kb_close_ready = lambda: self._release_resources(resources)
+                self._close_deferred = True
+                self._close_done.notify_all()
+                return
+        self._release_resources(resources)
+
+    def _release_resources(self, resources: list[tuple[str, object]]) -> None:
+        """由 close 或同步工作线程独占收尾，底层资源释放完成后才允许重新懒加载。"""
         try:
             for name, resource in resources:
                 if resource is None:
@@ -249,6 +382,9 @@ class AppContainer:
         finally:
             with self._lock:
                 self._state = ContainerState.CLOSED
+                self._close_deferred = False
+                self._kb_cancel_event = None
+                self._kb_close_ready = None
                 self._close_done.notify_all()
             logger.info({"event": "container_closed"})
 

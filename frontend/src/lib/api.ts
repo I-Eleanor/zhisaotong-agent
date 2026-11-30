@@ -4,6 +4,8 @@ import type {
   AdminReplyPayload,
   AgentEvent,
   ChatMessage,
+  DiagnosisQuestion,
+  DiagnosisSnapshot,
   HandoffTicket,
   HealthInfo,
 } from "./types";
@@ -98,13 +100,20 @@ export async function streamAgent(
 
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
+    // 只结束一次：abort 与 onload/onerror 可能先后触发
+    let settled = false;
+    const finish = (fn: () => void) => {
+      if (settled) return;
+      settled = true;
+      fn();
+    };
     xhr.open("POST", `${API_BASE}${endpoint}`);
     xhr.setRequestHeader("Content-Type", "application/json");
     xhr.responseType = "text";
     xhr.timeout = 120000;
 
     if (signal) {
-      signal.addEventListener("abort", () => xhr.abort());
+      signal.addEventListener("abort", () => xhr.abort(), { once: true });
     }
 
     let lastIndex = 0;
@@ -168,14 +177,28 @@ export async function streamAgent(
             }
           }
         }
-        resolve();
+        finish(() => resolve());
       } else {
-        reject(new Error(`请求失败 (${xhr.status}): ${xhr.statusText}`));
+        // 409/404 等结构化错误：把 safe_message 透出给 UI（如版本冲突），
+        // 不在前端自行推断状态，由调用方重新 GET 真实状态。
+        let message = `请求失败 (${xhr.status}): ${xhr.statusText}`;
+        try {
+          const err = JSON.parse(xhr.responseText);
+          if (err?.safe_message) message = err.safe_message;
+        } catch {
+          /* 非 JSON 错误体：沿用 HTTP 状态描述 */
+        }
+        finish(() => reject(new Error(message)));
       }
     };
 
-    xhr.onerror = () => reject(new Error("网络请求失败"));
-    xhr.ontimeout = () => reject(new Error("请求超时 (120s)"));
+    xhr.onerror = () => finish(() => reject(new Error("网络请求失败")));
+    xhr.onabort = () => {
+      const err = new Error("请求已取消");
+      err.name = "AbortError";
+      finish(() => reject(err));
+    };
+    xhr.ontimeout = () => finish(() => reject(new Error("请求超时 (120s)")));
     xhr.send(JSON.stringify(body));
   });
 }
@@ -211,17 +234,70 @@ interface CreateHandoffPayload {
   retrieval_sources?: unknown;
   diagnostic_result?: string;
   handoff_reason?: string;
+  diagnosis_id?: string;
+  diagnosis_version?: number;
+  evidence_summary?: Record<string, unknown>;
+  pending_question?: DiagnosisQuestion | null;
+  client_message_id?: string;
+}
+
+/** 查询诊断当前实际状态（刷新 / SSE 断线 / 切换标签后恢复）。 */
+export async function getDiagnosis(
+  diagnosisId: string,
+  userId?: string,
+  signal?: AbortSignal
+): Promise<DiagnosisSnapshot> {
+  const params = new URLSearchParams();
+  if (userId) params.set("user_id", userId);
+  const qs = params.toString();
+  const resp = await fetch(
+    `${API_BASE}/api/diagnose/${encodeURIComponent(diagnosisId)}${qs ? `?${qs}` : ""}`,
+    { method: "GET", signal }
+  );
+  if (!resp.ok) {
+    const err = await resp.json().catch(() => ({}));
+    throw new Error(err.safe_message || `诊断状态查询失败 (${resp.status})`);
+  }
+  return resp.json();
+}
+
+/** 取消诊断（终态，不可恢复）。版本冲突时抛错，调用方刷新状态即可。 */
+export async function cancelDiagnosis(
+  diagnosisId: string,
+  userId?: string,
+  expectedVersion?: number
+): Promise<DiagnosisSnapshot> {
+  const params = new URLSearchParams();
+  if (userId) params.set("user_id", userId);
+  const qs = params.toString();
+  const resp = await fetch(
+    `${API_BASE}/api/diagnose/${encodeURIComponent(diagnosisId)}/cancel${qs ? `?${qs}` : ""}`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ expected_version: expectedVersion }),
+    }
+  );
+  if (!resp.ok) {
+    const err = await resp.json().catch(() => ({}));
+    throw new Error(err.safe_message || `取消失败 (${resp.status})`);
+  }
+  return resp.json();
 }
 
 /**
  * 创建人工工单。创建成功返回工单（含一次性 access_key）。
  * access_key 仅在此处获得，调用方应保持在当前前端会话，且不得写入聊天消息内容。
  */
-export async function createHandoffTicket(payload: CreateHandoffPayload): Promise<HandoffTicket> {
+export async function createHandoffTicket(
+  payload: CreateHandoffPayload,
+  signal?: AbortSignal
+): Promise<HandoffTicket> {
   const resp = await fetch(`${API_BASE}/api/handoff`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
+    signal,
   });
   if (!resp.ok) {
     const err = await resp.json().catch(() => ({}));
@@ -233,11 +309,12 @@ export async function createHandoffTicket(payload: CreateHandoffPayload): Promis
 /** 用 access_key 查询工单最新状态（不涉及凭证外泄，仅当前会话内存中使用）。 */
 export async function fetchHandoffTicket(
   ticketId: string,
-  accessKey: string
+  accessKey: string,
+  signal?: AbortSignal
 ): Promise<HandoffTicket> {
   const resp = await fetch(
     `${API_BASE}/api/handoff/${encodeURIComponent(ticketId)}?access_key=${encodeURIComponent(accessKey)}`,
-    { method: "GET" }
+    { method: "GET", signal }
   );
   if (!resp.ok) {
     const err = await resp.json().catch(() => ({}));
@@ -251,7 +328,11 @@ export async function uploadKnowledge(files: File[]): Promise<{ success: boolean
   for (const f of files) form.append("files", f, f.name);
   const resp = await fetch(`${API_BASE}/api/knowledge/upload`, { method: "POST", body: form });
   if (!resp.ok) throw new Error(`上传失败 (${resp.status})`);
-  return resp.json();
+  const result: { success: boolean; file_count: number; errors?: string[] } = await resp.json();
+  if (!result.success) {
+    throw new Error(result.errors?.join("；") || "文件未保存，请检查文档后重试");
+  }
+  return result;
 }
 
 export async function rebuildKnowledge(): Promise<{ success: boolean; chunk_count: number }> {

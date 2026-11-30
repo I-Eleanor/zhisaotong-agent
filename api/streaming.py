@@ -12,7 +12,8 @@
 - contextvars.copy_context() 把 request_id 等上下文带进生产线程，
   保证 Agent / RAG / Tool 日志与请求使用同一 request_id；
 - 心跳（SSE 注释行，前端与代理忽略）防止空闲断连；
-- 客户端断开：置 stop 标志、停止读取并关闭同步生成器、限时回收 Future；
+- 客户端断开：置 stop 标志、调用 on_abort 收尾（业务落终态）、停止读取并
+  关闭同步生成器、限时回收 Future；收尾先于等待，避免诊断停在 running；
 - 生产线程异常：完整异常只进日志，客户端只收到安全错误事件；
 - 全程非阻塞投递（put_nowait + call_soon_threadsafe），生产线程永不卡死。
 """
@@ -67,10 +68,16 @@ def build_sse_stream(
     queue_maxsize: int = SSE_QUEUE_MAXSIZE,
     heartbeat_seconds: float = SSE_HEARTBEAT_SECONDS,
     drain_timeout: float = SSE_DRAIN_TIMEOUT,
+    on_abort: Callable[[], None] | None = None,
 ) -> AsyncIterator[dict]:
     """构造 SSE 事件异步生成器；queue/心跳/回收参数可注入，便于测试。
 
     必须在请求上下文（request_id 已设置）中调用：上下文在此时复制并带进生产线程。
+
+    on_abort：消费端未读到 done 就结束（客户端断开/代理掐断）时的收尾回调。
+    在事件循环线程同步调用，必须短小且幂等（业务侧通常写一条 SQLite 终态）。
+    它先于「等待生产线程退出」执行，因此即使生产线程卡在模型调用里，
+    诊断也能立刻落一个确定的终态，不会永久停在 running。
     """
     rid = request_id or get_request_id()
     # 复制当前异步上下文（含 request_id），确保线程内日志与请求同源
@@ -166,6 +173,7 @@ def build_sse_stream(
             ),
         }
 
+        saw_done = False
         try:
             while True:
                 # 1. 快路径：优先排空业务队列（所有普通事件先于 error 输出）
@@ -190,6 +198,7 @@ def build_sse_stream(
                         # 不可丢弃的关键事件（如 handoff），按普通 message 帧下发
                         yield {"event": "message", "data": json.dumps(payload, ensure_ascii=False)}
                         continue
+                    saw_done = True
                     break  # done：流正常结束
 
                 # 3. 两队列皆空：挂起等待新数据/终止（clear 后无需复查——
@@ -204,12 +213,25 @@ def build_sse_stream(
         finally:
             # 客户端断开或流正常结束：停止生产、回收 Future（限时等待防止悬挂）
             stop.set()
+            if not saw_done and on_abort is not None:
+                # 客户端在 done 之前离开：立刻收尾，不等待可能卡在模型调用里的生产线程
+                with suppress(Exception):
+                    on_abort()
             with suppress(asyncio.TimeoutError):
                 await asyncio.wait_for(asyncio.shield(fut), timeout=drain_timeout)
 
     return event_generator()
 
 
-def sse_bridge(sync_runner: Callable[[], Iterator[AgentEvent]], request_id: str = "") -> EventSourceResponse:
-    """sync_runner() 返回同步事件生成器；返回 EventSourceResponse（SSE 流）。"""
-    return EventSourceResponse(build_sse_stream(sync_runner, request_id=request_id))
+def sse_bridge(
+    sync_runner: Callable[[], Iterator[AgentEvent]],
+    request_id: str = "",
+    on_abort: Callable[[], None] | None = None,
+) -> EventSourceResponse:
+    """sync_runner() 返回同步事件生成器；返回 EventSourceResponse（SSE 流）。
+
+    on_abort：客户端未读到 done 就断开时的收尾回调（幂等、短小）。
+    """
+    return EventSourceResponse(
+        build_sse_stream(sync_runner, request_id=request_id, on_abort=on_abort)
+    )

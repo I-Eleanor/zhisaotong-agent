@@ -1,6 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createHandoffTicket, fetchHandoffTicket } from "@/lib/api";
-import type { AgentEvent, ChatMessage, HandoffReply, HandoffStatus, HandoffTicket } from "@/lib/types";
+import type {
+  AgentEvent,
+  ChatMessage,
+  DiagnosisQuestion,
+  HandoffReply,
+  HandoffStatus,
+  HandoffTicket,
+} from "@/lib/types";
 
 export interface HandoffContext {
   user_question: string;
@@ -10,6 +17,12 @@ export interface HandoffContext {
   retrieval_sources?: unknown;
   diagnostic_result?: string;
   handoff_reason?: string;
+  /** 来源诊断（可选）：工单携带排查摘要，并让诊断置 handed_off */
+  diagnosis_id?: string;
+  diagnosis_version?: number;
+  evidence_summary?: Record<string, unknown>;
+  pending_question?: DiagnosisQuestion | null;
+  client_message_id?: string;
 }
 
 export interface HandoffState {
@@ -53,9 +66,31 @@ export function useHandoff(options: UseHandoffOptions = {}) {
   // access_key 只在内存态：字段存在即代表已持有，不用于展示
   const [, setAccessKey] = useState<string | null>(null);
   const accessKeyRef = useRef<string | null>(null);
+  // 会话代次：新会话自增，迟到的建单/刷新响应一律丢弃
+  const generationRef = useRef(0);
+  const createAbortRef = useRef<AbortController | null>(null);
+  const refreshAbortRef = useRef<AbortController | null>(null);
 
   const canRequest = !creating && ticketId === null;
   const hasAccessKey = accessKeyRef.current !== null;
+
+  /** 新会话：清空工单状态与凭证，并中止在途的建单 / 刷新请求。 */
+  const reset = useCallback(() => {
+    generationRef.current += 1;
+    createAbortRef.current?.abort();
+    createAbortRef.current = null;
+    refreshAbortRef.current?.abort();
+    refreshAbortRef.current = null;
+    accessKeyRef.current = null;
+    setAccessKey(null);
+    setTicketId(null);
+    setStatus(null);
+    setCreating(false);
+    setNotice(null);
+    setError(null);
+    setReply(null);
+    setReplies([]);
+  }, []);
 
   /** 处理来自 /api/chat、/api/diagnose SSE 流的转人工相关事件。 */
   const handleEvent = useCallback((ev: AgentEvent) => {
@@ -103,34 +138,58 @@ export function useHandoff(options: UseHandoffOptions = {}) {
       if (!confirmFn("确认转接人工客服吗？将为您创建一个人工工单。")) {
         return false;
       }
+      // 重试沿用调用方同一个 client_message_id：服务端按幂等键返回已建工单
+      const gen = generationRef.current;
+      const controller = new AbortController();
+      createAbortRef.current = controller;
       setCreating(true);
       setError(null);
       setNotice(null);
       try {
-        const ticket: HandoffTicket = await createHandoffTicket({
-          user_question: ctx.user_question,
-          conversation_id: ctx.conversation_id,
-          conversation_summary: ctx.conversation_summary,
-          recent_conversations: ctx.recent_conversations,
-          retrieval_sources: ctx.retrieval_sources,
-          diagnostic_result: ctx.diagnostic_result,
-          handoff_reason: ctx.handoff_reason ?? "user_request",
-        });
-        // access_key 只进内存态，绝不渲染、不写入消息内容
-        setAccessKey(ticket.access_key ?? null);
-        accessKeyRef.current = ticket.access_key ?? null;
+        const ticket: HandoffTicket = await createHandoffTicket(
+          {
+            user_question: ctx.user_question,
+            conversation_id: ctx.conversation_id,
+            conversation_summary: ctx.conversation_summary,
+            recent_conversations: ctx.recent_conversations,
+            retrieval_sources: ctx.retrieval_sources,
+            diagnostic_result: ctx.diagnostic_result,
+            handoff_reason: ctx.handoff_reason ?? "user_request",
+            diagnosis_id: ctx.diagnosis_id,
+            diagnosis_version: ctx.diagnosis_version,
+            evidence_summary: ctx.evidence_summary,
+            pending_question: ctx.pending_question,
+            client_message_id: ctx.client_message_id,
+          },
+          controller.signal
+        );
+        // 新会话已开始：旧请求结果不得写回
+        if (gen !== generationRef.current) return false;
+        // access_key 只进内存态，绝不渲染、不写入消息内容。
+        // 幂等重放响应不带 access_key：仅当仍是同一张工单时保留已有凭证。
+        const nextKey =
+          ticket.access_key ??
+          (ticket.ticket_id === ticketId ? accessKeyRef.current : null);
+        setAccessKey(nextKey);
+        accessKeyRef.current = nextKey;
         setTicketId(ticket.ticket_id);
         setStatus(ticket.status ?? "pending");
         setReply(ticket.human_reply ?? null);
         setReplies(ticket.replies ?? []);
-        setNotice(`人工工单创建成功，工单号：${ticket.ticket_id}。客服将尽快与您联系。`);
+        setNotice(
+          ticket.idempotent_replay || !ticket.access_key
+            ? `已存在该诊断对应的工单：${ticket.ticket_id}（未重复创建）。`
+            : `人工工单创建成功，工单号：${ticket.ticket_id}。客服将尽快与您联系。`
+        );
         return true;
       } catch (e) {
+        if (gen !== generationRef.current || controller.signal.aborted) return false;
         const msg = e instanceof Error ? e.message : "未知错误";
         setError(`人工转接失败：${msg}，请稍后重试。`);
         return false;
       } finally {
-        setCreating(false);
+        if (createAbortRef.current === controller) createAbortRef.current = null;
+        if (gen === generationRef.current) setCreating(false);
       }
     },
     [confirmFn, creating, ticketId]
@@ -147,14 +206,22 @@ export function useHandoff(options: UseHandoffOptions = {}) {
     const tid = ticketId;
     const key = accessKeyRef.current;
     if (!tid || !key) return;
+    const gen = generationRef.current;
+    const controller = new AbortController();
+    refreshAbortRef.current?.abort();
+    refreshAbortRef.current = controller;
     try {
-      const ticket = await fetchHandoffTicket(tid, key);
+      const ticket = await fetchHandoffTicket(tid, key, controller.signal);
+      // 会话已切换：迟到响应不得覆盖新会话的工单状态
+      if (gen !== generationRef.current) return;
       setStatus(ticket.status ?? status);
       setReply(ticket.human_reply ?? null);
       setReplies(ticket.replies ?? []);
       setError(null);
     } catch {
-      // 刷新失败不打断用户，静默保留当前状态
+      // 中止或刷新失败不打断用户，静默保留当前状态
+    } finally {
+      if (refreshAbortRef.current === controller) refreshAbortRef.current = null;
     }
   }, [ticketId, status]);
 
@@ -184,6 +251,7 @@ export function useHandoff(options: UseHandoffOptions = {}) {
     handleEvent,
     refreshStatus,
     suggestHandoff,
+    reset,
     getAccessKey: () => accessKeyRef.current,
   };
 }

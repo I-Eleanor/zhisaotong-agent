@@ -124,8 +124,11 @@ def test_knowledge_upload(api_client, tmp_path, monkeypatch):
 
 def test_knowledge_rebuild(api_client, monkeypatch):
     class _StubVS:
-        def load_document(self):
-            return None
+        def rebuild(self):
+            from types import SimpleNamespace
+            return SimpleNamespace(published=True, generation=1, build_id="test-build",
+                                   status="published", document_count=1,
+                                   reused_chunk_count=0, embedded_chunk_count=12)
 
         def count(self):
             return 12
@@ -312,8 +315,11 @@ def test_admin_auth_failure_hides_token(api_client, monkeypatch, caplog):
     monkeypatch.setattr("api.security.API_TOKEN", real_token)
 
     class _StubVS:
-        def load_document(self):
-            return None
+        def rebuild(self):
+            from types import SimpleNamespace
+            return SimpleNamespace(published=True, generation=1, build_id="test-build",
+                                   status="published", document_count=1,
+                                   reused_chunk_count=0, embedded_chunk_count=5)
 
         def count(self):
             return 5
@@ -646,3 +652,172 @@ async def test_lifespan_startup_loads_no_heavy_resources(monkeypatch):
         assert container._vector_store is None, "启动不得加载 Chroma 向量库"
         assert container._rag_service is None, "启动不得构建 RAG 服务"
         assert container._orchestrator is None, "启动不得构建 Orchestrator"
+
+
+# ----------------------------------------------------------------- 代号化重建：BUSY / 失败语义
+def test_knowledge_rebuild_busy_returns_409(api_client):
+    """已有构建进行中：显式 409 BUSY，不排队、不覆盖活动索引。"""
+    from rag.kb_generation import BuildBusyError
+
+    class _BusyVS:
+        def rebuild(self):
+            raise BuildBusyError("build already running")
+
+    from api.main import app
+
+    app.state.container._vector_store = _BusyVS()
+    resp = api_client.post("/api/knowledge/rebuild")
+    assert resp.status_code == 409
+    assert resp.json()["detail"] == "知识库索引正在构建中，请稍后再试"
+
+
+def test_knowledge_rebuild_failure_reports_not_applied(api_client):
+    """构建失败 / 过期：返回 500 安全提示，不暴露内部异常原文。"""
+    from types import SimpleNamespace
+
+    class _FailedVS:
+        def rebuild(self):
+            return SimpleNamespace(
+                published=False, status="failed", error="RuntimeError",
+                generation=2, build_id="b-failed",
+            )
+
+    from api.main import app
+
+    app.state.container._vector_store = _FailedVS()
+    resp = api_client.post("/api/knowledge/rebuild")
+    assert resp.status_code == 500
+    body = resp.json()
+    assert body["error_code"]
+    assert "RuntimeError" not in resp.text, "内部异常类型不得出现在响应中"
+    assert "knowledge rebuild not published" not in resp.text
+
+
+# ------------------------------------------------------- 上传身份 / 替换 / 删除（阶段 3）
+def _upload(api_client, name, content: bytes, **form):
+    return api_client.post(
+        "/api/knowledge/upload",
+        files={"files": (name, content, "text/plain")},
+        data=form or None,
+    )
+
+
+def test_upload_uses_stable_identity_and_requires_explicit_replace(api_client, tmp_path, monkeypatch):
+    """同名上传：内容不变 → unchanged；内容变化 → 新身份；显式 replace → 覆盖同一身份。"""
+    monkeypatch.setattr("api.routes.knowledge.get_abs_path", lambda p: str(tmp_path))
+    monkeypatch.setattr(
+        "api.routes.knowledge.resolve_manifest_db_path",
+        lambda: str(tmp_path / "not_created.db"),
+    )
+
+    first = _upload(api_client, "身份甲.txt", "第一版".encode())
+    assert first.status_code == 200
+    body = first.json()
+    assert body["items"][0]["document_id"] == "身份甲.txt"
+    assert body["items"][0]["action"] == "created"
+    assert body["sync"]["status"] in ("queued", "coalesced")
+    assert "已保存" in body["sync"]["message"]
+
+    same = _upload(api_client, "身份甲.txt", "第一版".encode()).json()
+    assert same["items"][0]["action"] == "unchanged"
+    assert same["sync"] is None, "内容未变不应触发同步"
+
+    other = _upload(api_client, "身份甲.txt", "第二版".encode()).json()
+    assert other["items"][0]["action"] == "duplicate_name"
+    assert other["items"][0]["document_id"] == "身份甲__2.txt", "不得静默覆盖已有身份"
+    assert (tmp_path / "身份甲.txt").read_text(encoding="utf-8") == "第一版"
+
+    replaced = _upload(api_client, "身份甲.txt", "第三版".encode(), replace="true").json()
+    assert replaced["items"][0]["document_id"] == "身份甲.txt"
+    assert replaced["items"][0]["action"] == "replaced"
+    assert (tmp_path / "身份甲.txt").read_text(encoding="utf-8") == "第三版"
+
+
+def test_upload_explicit_document_id_conflicts_without_replace(api_client, tmp_path, monkeypatch):
+    monkeypatch.setattr("api.routes.knowledge.get_abs_path", lambda p: str(tmp_path))
+    monkeypatch.setattr(
+        "api.routes.knowledge.resolve_manifest_db_path",
+        lambda: str(tmp_path / "not_created.db"),
+    )
+    created = _upload(api_client, "ignored.txt", b"v1", document_id="手册/身份乙.txt")
+    assert created.status_code == 200
+    assert created.json()["items"][0]["document_id"] == "手册/身份乙.txt"
+    assert (tmp_path / "手册" / "身份乙.txt").exists()
+
+    conflict = _upload(api_client, "ignored.txt", b"v2", document_id="手册/身份乙.txt")
+    assert conflict.status_code == 200
+    assert conflict.json()["success"] is False
+    assert conflict.json()["status"] == "failed"
+    assert conflict.json()["errors"], "覆盖冲突必须如实返回错误"
+
+
+def test_replace_and_delete_endpoints(api_client, tmp_path, monkeypatch):
+    monkeypatch.setattr("api.routes.knowledge.get_abs_path", lambda p: str(tmp_path))
+    monkeypatch.setattr(
+        "api.routes.knowledge.resolve_manifest_db_path",
+        lambda: str(tmp_path / "not_created.db"),
+    )
+    doc_id = "身份丙.txt"
+    missing = api_client.put(
+        f"/api/knowledge/documents/{doc_id}",
+        files={"files": (doc_id, b"x", "text/plain")},
+    )
+    assert missing.status_code == 404
+
+    assert _upload(api_client, doc_id, b"v1").status_code == 200
+    replaced = api_client.put(
+        f"/api/knowledge/documents/{doc_id}",
+        files={"files": (doc_id, b"v2", "text/plain")},
+    )
+    assert replaced.status_code == 200
+    assert replaced.json()["items"][0]["action"] == "replaced"
+    assert (tmp_path / doc_id).read_bytes() == b"v2"
+
+    deleted = api_client.delete(f"/api/knowledge/documents/{doc_id}")
+    assert deleted.status_code == 200
+    body = deleted.json()
+    assert body["removed"] is True
+    assert "旧内容仍可能被检索到" in body["note"]
+    assert body["sync"]["status"] in ("queued", "coalesced")
+    assert not (tmp_path / doc_id).exists()
+
+    assert api_client.delete(f"/api/knowledge/documents/{doc_id}").status_code == 404
+    traversal = api_client.delete("/api/knowledge/documents/a%2F..%2Fb.txt")
+    assert traversal.status_code == 400
+
+
+def test_knowledge_sync_status_and_job_endpoints(api_client):
+    accepted = api_client.post("/api/knowledge/sync")
+    assert accepted.status_code == 202
+    body = accepted.json()
+    assert body["accepted"] is True and body["job_id"]
+
+    job = api_client.get(f"/api/knowledge/sync/jobs/{body['job_id']}")
+    assert job.status_code == 200
+    assert job.json()["job_id"] == body["job_id"]
+
+    assert api_client.get("/api/knowledge/sync/jobs/not-exist").status_code == 404
+
+    status = api_client.get("/api/knowledge/status")
+    assert status.status_code == 200
+    payload = status.json()
+    for key in ("service", "queue", "poller", "active", "manifest"):
+        assert key in payload
+
+    documents = api_client.get("/api/knowledge/documents")
+    assert documents.status_code == 200
+    assert "documents" in documents.json()
+
+
+def test_new_admin_paths_require_token(api_client, monkeypatch):
+    """新的管理面（同步/状态/文档）与上传、重建一样受 API_TOKEN 保护。"""
+    monkeypatch.setattr("api.security.API_TOKEN", "sk-STAGE3-TOKEN")
+    for method, path in (
+        ("post", "/api/knowledge/sync"),
+        ("get", "/api/knowledge/status"),
+        ("get", "/api/knowledge/documents"),
+        ("delete", "/api/knowledge/documents/a.txt"),
+    ):
+        resp = getattr(api_client, method)(path)
+        assert resp.status_code == 401, path
+        assert "sk-STAGE3-TOKEN" not in resp.text

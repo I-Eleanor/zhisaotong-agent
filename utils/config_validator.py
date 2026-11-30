@@ -1,7 +1,8 @@
+import math
 import os
 import re
 
-from utils.config_handler import agent_conf, prompts_conf, rag_conf
+from utils.config_handler import agent_conf, chroma_conf, prompts_conf, rag_conf
 from utils.path_tool import get_abs_path
 
 
@@ -91,6 +92,14 @@ def validate_paths() -> list[tuple[str, str]]:
     return errors
 
 
+def _is_finite_number(value) -> bool:
+    return (
+        not isinstance(value, bool)
+        and isinstance(value, (int, float))
+        and (isinstance(value, int) or math.isfinite(value))
+    )
+
+
 def validate_model_config() -> list[tuple[str, str]]:
     """模型相关配置校验：模型名、基址、超时参数。
 
@@ -122,12 +131,60 @@ def validate_model_config() -> list[tuple[str, str]]:
 
     timeout_seconds = rag_conf.get("llm_timeout_seconds", 60)
     if (
-        isinstance(timeout_seconds, bool)
-        or not isinstance(timeout_seconds, (int, float))
+        not _is_finite_number(timeout_seconds)
         or timeout_seconds <= 0
     ):
         errors.append(("llm_timeout_seconds", "必须为正数（秒）"))
 
+    return errors
+
+
+def validate_kb_sync_config() -> list[tuple[str, str]]:
+    """知识库同步配置校验（阶段 3）。
+
+    只校验形态：轮询开启时周期不得过低（避免退化成忙轮询）、稳定窗口非负、
+    文件数上限为正、超时为正数。非法值会让启动失败，而不是静默用默认值。
+    """
+    errors: list[tuple[str, str]] = []
+    raw_conf = (chroma_conf or {}).get("kb_sync") or {}
+    raw: dict = raw_conf if isinstance(raw_conf, dict) else {}
+    poll_conf = raw.get("poll")
+    poll: dict = poll_conf if isinstance(poll_conf, dict) else {}
+    enabled = poll.get("enabled", False)
+    if not isinstance(enabled, bool):
+        errors.append(("kb_sync.poll.enabled", "必须为布尔值"))
+        enabled = False
+    interval = poll.get("interval_seconds", 60)
+    settle = poll.get("settle_seconds", 3)
+    max_interval = poll.get("max_interval_seconds", 600)
+    if not _is_finite_number(interval) or interval < 5:
+        errors.append(("kb_sync.poll.interval_seconds", "必须为有限数且 >= 5 秒"))
+    if not _is_finite_number(settle) or settle < 0:
+        errors.append(("kb_sync.poll.settle_seconds", "必须为有限非负数"))
+    elif enabled and _is_finite_number(interval) and settle > interval:
+        errors.append(("kb_sync.poll.settle_seconds", "不能大于 interval_seconds"))
+    if not _is_finite_number(max_interval) or max_interval < 5:
+        errors.append(("kb_sync.poll.max_interval_seconds", "必须为有限数且 >= 5 秒"))
+    elif _is_finite_number(interval) and max_interval < interval:
+        errors.append(("kb_sync.poll.max_interval_seconds", "不能小于 interval_seconds"))
+    max_files = poll.get("max_files", 2000)
+    if isinstance(max_files, bool) or not isinstance(max_files, int) or max_files < 1:
+        errors.append(("kb_sync.poll.max_files", "必须为正整数"))
+    for key in ("manual_timeout_seconds", "shutdown_timeout_seconds"):
+        value = raw.get(key, 1)
+        if not _is_finite_number(value) or value <= 0:
+            errors.append((f"kb_sync.{key}", "必须为有限正数（秒）"))
+    for key, default in (
+        ("debounce_seconds", 0.2),
+        ("retry_backoff_seconds", 0.2),
+        ("retry_interval_seconds", 0.05),
+    ):
+        value = raw.get(key, default)
+        if not _is_finite_number(value) or value < 0:
+            errors.append((f"kb_sync.{key}", "必须为有限非负数"))
+    lock_stale = raw.get("build_lock_stale_seconds", 1800)
+    if not _is_finite_number(lock_stale) or lock_stale <= 0:
+        errors.append(("kb_sync.build_lock_stale_seconds", "必须为有限正数（秒）"))
     return errors
 
 
@@ -162,6 +219,9 @@ def validate_startup():
 
     cors_errors = validate_cors_origins()
     all_errors.extend([("CORS", name, msg) for name, msg in cors_errors])
+
+    sync_errors = validate_kb_sync_config()
+    all_errors.extend([("知识库同步", name, msg) for name, msg in sync_errors])
 
     if all_errors:
         error_msg = "\n配置校验失败:\n"

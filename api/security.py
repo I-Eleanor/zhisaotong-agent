@@ -12,7 +12,18 @@ from utils.logger_handler import logger
 limiter = Limiter(key_func=get_remote_address, default_limits=["60/minute"])
 
 API_TOKEN = os.getenv("API_TOKEN", "")
-ADMIN_PATHS = {"/api/knowledge/rebuild", "/api/knowledge/upload"}
+# 管理接口按前缀匹配：上传/替换/删除/同步/重建/状态都属于知识库管理面
+ADMIN_PATH_PREFIXES = (
+    "/api/knowledge/upload",
+    "/api/knowledge/rebuild",
+    "/api/knowledge/sync",
+    "/api/knowledge/documents",
+    "/api/knowledge/status",
+)
+
+
+def is_admin_path(path: str) -> bool:
+    return any(path.startswith(prefix) for prefix in ADMIN_PATH_PREFIXES)
 
 
 class TokenAuthMiddleware(BaseHTTPMiddleware):
@@ -22,7 +33,7 @@ class TokenAuthMiddleware(BaseHTTPMiddleware):
         if not API_TOKEN:
             return await call_next(request)
 
-        if request.url.path not in ADMIN_PATHS:
+        if not is_admin_path(request.url.path):
             return await call_next(request)
 
         auth = request.headers.get("Authorization", "")
