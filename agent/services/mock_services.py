@@ -155,7 +155,8 @@ class CsvDeviceStatusService(DeviceStatusService):
         lines = [f"用户ID：{user_id}", f"数据月份：{target_month}"]
         for key, value in record.items():
             value = str(value).replace("\\n", "；")
-            lines.append(f"{key}：{value}")
+            label = "清洁效率" if key == "效率" else key
+            lines.append(f"{label}：{value}")
 
         return "\n".join(lines)
 
