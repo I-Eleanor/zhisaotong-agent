@@ -249,9 +249,8 @@ def _iter_files(root: str, allowed_types: Sequence[str], errors: list[dict]) -> 
                         yield entry.path
                 elif entry.is_dir(follow_symlinks=False):
                     stack.append(entry.path)
-                elif entry.is_file(follow_symlinks=False):
-                    if _is_indexable_name(entry.name, allowed_types):
-                        yield entry.path
+                elif entry.is_file(follow_symlinks=False) and _is_indexable_name(entry.name, allowed_types):
+                    yield entry.path
             except OSError as e:
                 errors.append({
                     "kind": "stat",
