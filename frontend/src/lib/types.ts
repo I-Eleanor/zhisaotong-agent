@@ -8,6 +8,9 @@ export type AgentEventType =
   | "plan"
   | "step"
   | "replan"
+  | "question"
+  | "evidence"
+  | "session"
   | "report"
   | "error"
   | "done"
@@ -22,6 +25,53 @@ export interface AgentEvent {
   agent?: string;
   content?: string;
   data?: Record<string, any>;
+}
+
+// 诊断状态机：与后端 agent/diagnostic/state_store.py 对齐
+export type DiagnosisStatus =
+  | "created"
+  | "running"
+  | "waiting_user"
+  | "completed"
+  | "failed"
+  | "handed_off"
+  | "cancelled";
+
+export interface DiagnosisQuestion {
+  question_id: string;
+  slots: string[];
+  question: string;
+  options?: string[];
+}
+
+export interface DiagnosisEvidence {
+  evidence_id: string;
+  kind: "tool" | "knowledge" | "synthetic";
+  source: string;
+  snippet?: string;
+  available: boolean;
+  error_code?: string;
+  observed_at?: string;
+}
+
+// GET /api/diagnose/{id} 返回的诊断快照
+export interface DiagnosisSnapshot {
+  diagnosis_id: string;
+  conversation_id: string;
+  user_id?: string;
+  status: DiagnosisStatus;
+  version: number;
+  query?: string;
+  slots?: Record<string, any>;
+  asked_questions?: DiagnosisQuestion[];
+  pending_question?: DiagnosisQuestion | null;
+  completed_steps?: unknown[];
+  evidence?: DiagnosisEvidence[];
+  report?: string;
+  ticket_id?: string | null;
+  error_code?: string;
+  created_at?: string;
+  updated_at?: string;
 }
 
 // 人工工单状态：与后端 api/handoff_store.py 的 VALID_STATUSES 对齐
@@ -44,6 +94,11 @@ export interface HandoffTicket {
   replies?: HandoffReply[];
   created_at?: string;
   updated_at?: string;
+  diagnosis_id?: string;
+  /** 服务端确认「工单已与诊断原子关联」；只有它为 true 才代表转人工真正完成。 */
+  diagnosis_linked?: boolean;
+  /** 幂等重放（同 client_message_id 重试命中已建工单）：响应不含 access_key。 */
+  idempotent_replay?: boolean;
   access_key?: string; // 仅创建响应中一次性返回，前端会话内保存
 }
 

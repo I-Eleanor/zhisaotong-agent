@@ -83,8 +83,21 @@ data/_kb_test*
 # 运行期 / 测试生成物（非项目必需文件）
 data/handoff.db
 data/handoff.db-*
+# 诊断状态本地运行态（SQLite，含 -wal/-shm/-journal 副产物）：不入库，也不当知识库料
+data/diagnosis_state.db
+data/diagnosis_state.db-*
+# 知识库同步清单（阶段 1，SQLite 运行态，含 -wal/-shm 副产物）
+data/kb_manifest.db
+data/kb_manifest.db-*
 data/test.txt
 /md5.text
 
+# 工具缓存
+.mypy_cache/
+.ruff_cache/
+
 .codex/
 .gh-config/
+
+# 评测用旧版基线快照（git archive 生成，可按 manifest 重新提取）
+eval/.legacy_baseline/

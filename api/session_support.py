@@ -59,4 +59,42 @@ def resolve_session(container: "AppContainer", user_id: str | None, conversation
     return session
 
 
-__all__ = ["resolve_session", "denied_response", "DENIED_SAFE_MESSAGE"]
+def restore_session(
+    container: "AppContainer",
+    user_id: str,
+    conversation_id: str,
+    messages: list[dict] | None = None,
+) -> dict:
+    """按持久归属恢复会话：沿用原 conversation_id，不依赖内存里是否还有它。
+
+    调用方必须已经完成持久记录级的归属校验（例如 SQLite 诊断记录的 user_id）。
+    内存中若已存在同名会话且属于其他用户，仍抛 ConversationAccessDeniedError，
+    绝不把会话改绑给当前请求者（不抢占他人会话）。
+    """
+    resolved_user_id = normalize_user_id(user_id)
+    try:
+        session = container.session_store.restore(
+            resolved_user_id, conversation_id, messages=messages,
+        )
+    except ConversationAccessDeniedError:
+        logger.warning({
+            "event": "api_session_restore_denied",
+            "user_id": log_safe_text(resolved_user_id),
+            "request_id": get_request_id(),
+            "error_code": error_codes.CONVERSATION_ACCESS_DENIED,
+        })
+        raise
+
+    set_request_user_id(resolved_user_id)
+    set_session_id(session["conversation_id"])
+    logger.info({
+        "event": "api_session_restored_from_persistent",
+        "user_id": resolved_user_id,
+        "conversation_id": session["conversation_id"],
+        "history_messages": len(session["messages"]),
+        "request_id": get_request_id(),
+    })
+    return session
+
+
+__all__ = ["resolve_session", "restore_session", "denied_response", "DENIED_SAFE_MESSAGE"]

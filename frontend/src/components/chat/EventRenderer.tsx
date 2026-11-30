@@ -1,7 +1,9 @@
 import {
   AlertTriangle,
+  BookOpen,
   Cpu,
   FileText,
+  HelpCircle,
   ListChecks,
   RefreshCw,
   Wrench,
@@ -58,13 +60,65 @@ export function EventRenderer({ event }: { event: AgentEvent }) {
       return (
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-base">
+            <CardTitle className="flex items-center gap-2 text-base">
               步骤 {data?.index ?? "?"}：{data?.description || ""}
+              {data?.available === false ? (
+                <Badge variant="destructive" className="ml-auto">
+                  工具不可用
+                </Badge>
+              ) : null}
             </CardTitle>
           </CardHeader>
           {content ? <CardContent className="md">{content}</CardContent> : null}
         </Card>
       );
+
+    case "question":
+      return (
+        <Card className="border-amber-500/40">
+          <CardHeader className="pb-2">
+            <CardTitle className="flex items-center gap-2 text-base">
+              <HelpCircle className="h-4 w-4 text-amber-600" /> 需要补充信息
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-2 text-sm">
+            <p>{content || data?.question || ""}</p>
+            {Array.isArray(data?.options) && data.options.length > 0 ? (
+              <div className="flex flex-wrap gap-2">
+                {data.options.map((opt: string, i: number) => (
+                  <Badge key={i} variant="secondary">
+                    {opt}
+                  </Badge>
+                ))}
+              </div>
+            ) : null}
+          </CardContent>
+        </Card>
+      );
+
+    case "evidence": {
+      const available = data?.available !== false;
+      return (
+        <div
+          className={
+            available
+              ? "flex items-start gap-2 text-xs text-muted-foreground"
+              : "flex items-start gap-2 rounded-md border border-amber-500/30 bg-amber-500/10 p-2 text-xs text-amber-700 dark:text-amber-300"
+          }
+        >
+          <BookOpen className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+          <span>
+            证据 {data?.evidence_id ? `[${data.evidence_id}]` : ""} · {data?.kind || "tool"} ·{" "}
+            {data?.source || "未知来源"}：{available ? "可用" : `不可用（${data?.error_code || "未知原因"}）`}
+            {data?.snippet ? `；${data.snippet}` : ""}
+          </span>
+        </div>
+      );
+    }
+
+    case "session":
+    case "done":
+      return null;
 
     case "replan":
       return (

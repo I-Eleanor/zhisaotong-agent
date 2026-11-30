@@ -165,9 +165,12 @@ def main():
     reports = []
 
     if not args.no_reranker:
+        # 与 RagSummarizeService 保持一致：优先本地模型路径，不存在再回退 HF 名称
+        _env_reranker = os.getenv("LOCAL_RERANKER_PATH")
+        reranker_model = _env_reranker if (_env_reranker and os.path.exists(_env_reranker)) else chroma_conf.get("reranker_model", "cross-encoder/ms-marco-MiniLM-L-6-v2")
         reranker = create_reranker(
             enabled=chroma_conf.get("reranker_enabled", False),
-            model_name=chroma_conf.get("reranker_model", "cross-encoder/ms-marco-MiniLM-L-6-v2"),
+            model_name=reranker_model,
             top_k=args.top_k,
         )
         report = run_experiment("向量召回 + Reranker", vs, reranker, dataset, args.top_k)

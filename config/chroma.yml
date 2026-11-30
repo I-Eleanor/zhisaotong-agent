@@ -12,3 +12,46 @@ separators: ["\n\n", "\n", ".", "!", "?", "。", "！", "？", "；", "；", " "
 reranker_enabled: true
 reranker_model: cross-encoder/ms-marco-MiniLM-L-6-v2
 reranker_top_k: 3
+
+# 知识库增量同步：源清单、影子索引发布与单进程同步队列。
+# `python -m rag.kb_manifest` 只扫描；发布入口见 `python -m rag.kb_sync --sync`。
+kb_sync:
+  manifest_db: data/kb_manifest.db
+  # 代号状态库：留空 = 落在向量库目录内（chroma_db/kb_generations.db），与向量一起搬迁
+  generation_db: ""
+  # 影子集合命名前缀（agent_gen_<generation>）
+  collection_prefix: agent_gen_
+  # 保留上限：达到后拒绝构建并保留活动索引，需先执行维护清理
+  max_retained_generations: 4
+  max_total_chunks: 50000
+  build_lock_stale_seconds: 1800
+  # PDF 解析用的临时副本目录；留空则用系统 TEMP（本机建议指向 D 盘）
+  scratch_dir: ""
+  read_retries: 3
+  retry_interval_seconds: 0.05
+
+  # ---- 阶段 3：上传/删除/手动/轮询统一同步队列（单进程单写者）----
+  # 上传/删除后短暂合并窗口（秒）：同一批请求合并成一个构建
+  debounce_seconds: 0.2
+  # 内存保留的已完成作业数（进程重启后清空；最后成功时间以活动代号为准）
+  job_history_size: 50
+  # CLI 同步等待上限（秒）
+  manual_timeout_seconds: 300
+  # 关闭时请求取消；等待超时则延迟资源释放，构建收尾完成后才转 CLOSED
+  shutdown_timeout_seconds: 15
+  # 构建锁忙时重试次数与退避（秒）；与手动重建并发的排队作业用它们串行化
+  retry_budget: 2
+  retry_backoff_seconds: 0.2
+
+  # 低频轮询：默认关闭（不启动线程、不加载模型）；直接改源目录的场景显式开启。
+  # 首次开启建议先手动同步一次，或修改任一文件触发；状态文件写在向量库目录 kb_sync_state.json。
+  poll:
+    enabled: false
+    interval_seconds: 60
+    # 目录签名变化后等待内容稳定的窗口（秒），避免写入中途触发构建
+    settle_seconds: 3
+    # 连续失败后的最大退避间隔（秒）与暂停阈值
+    max_interval_seconds: 600
+    max_consecutive_failures: 5
+    # 单次签名扫描的文件数上限，超过则本轮跳过（不触发构建）
+    max_files: 2000

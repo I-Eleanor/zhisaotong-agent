@@ -64,13 +64,15 @@ React 前端 ──HTTP+SSE──▶ FastAPI(API 层) ──▶ Orchestrator(路
 ### 3.3 DiagnosticAgent（诊断）
 
 - **模式**：LangGraph `StateGraph` 编排的 **Plan-Execute-Replan** 循环。
-- **四个节点**：
+- **六个节点**：
   | 节点 | 职责 |
   |------|------|
-  | `planner_node` | 依据故障描述生成结构化排查计划（JSON 步骤列表） |
-  | `executor_node` | 按步骤经 `ToolRouter` 选择诊断工具（设备状态 / 运行日志 / 错误码 / 维护 / 知识检索）并执行 |
+  | `clarify_node` | 缺型号 / 报错码等关键槽位时产出 `question` 事件并暂停（`waiting_user`），不强行给出空报告 |
+  | `safety_node` | 焦味、冒烟、过热等场景先停止一般排查：停用、断电、通风、建议转人工，不调用设备工具 |
+  | `planner_node` | 依据故障描述与会话历史生成结构化排查计划（JSON 步骤列表） |
+  | `executor_node` | 按步骤经 `ToolRouter` 选择诊断工具（设备状态 / 运行日志 / 错误码 / 维护 / 知识检索）并执行，逐步产出 `evidence` |
   | `replanner_node` | 据执行结果决定 `continue` / `replan` / `end`；达上限 5 轮强制结束 |
-  | `reporter_node` | 汇总结果生成 Markdown 诊断报告 |
+  | `reporter_node` | 汇总结果生成结构化报告（已确认事实 / 分析与假设 / 数据缺口 / 处置建议）与 `report_outline` |
 - **迭代保护**：`MAX_ITERATIONS = 5`，防止模型陷入无限循环。
 - **决策理由**：Plan-Execute-Replan 比单次 ReAct 更适合「先有方案、再逐步取证」的运维诊断场景，过程对前端透明（plan / step / replan / report 事件）。
 
@@ -78,7 +80,12 @@ React 前端 ──HTTP+SSE──▶ FastAPI(API 层) ──▶ Orchestrator(路
 
 - **职责**：对 RAG 结果做总结包装，供 ConversationAgent 在工具调用中使用。
 - **组件**：`RagSummarizeService` = ChromaDB 向量检索 + `CrossEncoderReranker` 重排 + LCEL 生成链。
-- **增量入库**：`VectorStoreService.load_document()` 基于文件 MD5 去重，仅新增/变更文档入向量库。
+- **增量入库**：不再用「全局 MD5 追加」判断，改为文档身份清单 + 影子代号：
+  - 源文件以 `document_id`（规范化相对路径）+ SHA-256 内容哈希 + 处理指纹（切分参数 /
+    解析方式 / Embedding 维度）识别；新增、修改、删除按文档粒度对账；
+  - 每次变更新建 `agent_gen_<n>` 影子集合，校验通过后用 SQLite 短事务 CAS 切换活动指针；
+  - 未变文档复用上一代向量，读取失败沿用上一版内容；构建期旧代继续对外服务；
+  - `VectorStoreService.load_document()` 仅保留为旧入口兼容（MD5 清单只增不删的已知缺陷）。
 
 ---
 
@@ -100,27 +107,77 @@ React 前端 ──HTTP+SSE──▶ FastAPI(API 层) ──▶ Orchestrator(路
 ### 4.2 设备诊断（Plan-Execute-Replan）
 
 ```
-用户输入(query, user_id, conversation_id)
+用户输入(query, user_id, conversation_id, diagnosis_id?, answers?)
   → Orchestrator.route → diagnostic
-  → DiagnosticAgent.run(query, history)
-       planner → [plan 事件]（结合会话历史）
+  → DiagnosticAgent.run(query, history, prior_state, answers, sink)
+       clarify（缺型号/报错码）→ [question 事件] → 暂停，状态 waiting_user
+       safety（焦味/冒烟/过热）→ [report 事件] → 停止一般排查，不调设备工具
+       planner → [plan 事件]（结合会话历史与已确认槽位）
        loop(max 5):
-         executor → [step 事件] → ToolRouter → MCP Client → MCP Server → CSV/Mock
+         executor → [step 事件] + [evidence 事件] → ToolRouter → MCP Client → MCP Server → CSV/Mock
          replanner → [replan 事件] → continue / replan / end
-       reporter → [report 事件]
-       → [done 事件]
+       reporter → [report 事件]（结构化：事实 / 假设 / 缺口）
+       → [done 事件]（携带 outcome 与最终 status）
   → SSE 推送至前端「设备诊断」Tab
 ```
 
 设备状态与日志工具默认经 MCP Client 执行（`DEVICE_DATA_PROVIDER=mcp`，
 默认值）；单元测试可注入 `direct` 直连 Provider 避免反复启动子进程。
 
+**状态机与终态**
+
+```
+created → running → waiting_user → running → … → completed | failed | handed_off | cancelled
+```
+
+- `waiting_user` 是唯一可续接的非终态；其余为终态，不再接受恢复请求。
+- 每个请求都带 `expected_version`，服务端按版本 CAS 写入；冲突返回 `409` + `current_version`。
+- 执行结局 `outcome`（`completed / waiting_user / handed_off / cancelled / failed / interrupted`）
+  映射到落库状态与错误码；`GET` 快照的 `execution` 字段返回最近一次结局。
+- 未完成收尾的三类兜底：客户端断开（`interrupted → failed/DIAGNOSIS_STREAM_ABORTED`）、
+  执行线程超租约无心跳（同样按 interrupted 收尾后由新请求接管）、进程重启
+  （`recover_interrupted()` 把残留 `running` 置为 `failed/SERVICE_RESTARTED`）。
+
+**持久化边界**：诊断状态（槽位、问题、证据摘要、报告、`report_outline`、`pending_action`、
+`last_interrupt`、工单号）落 SQLite；**不保存**原始工具响应、密钥、绝对路径。
+会话历史仍是进程内存，重启后丢失——诊断归属以 SQLite 记录为准，因此重启后仍可用同一
+`diagnosis_id` 续接（`conversation_id` 可省略）。
+
+**补参与替代取证**：缺错误码等参数而暂停时，待执行步骤不消费（留在 `pending_steps`，
+`pending_action` 记录缺失参数）；补参后按槽位回填并真正重新调用原工具。
+用户明确表示“记不清/没有”时不再追问，改为知识库检索做替代取证，证据标 `substituted_for`；
+工具本身拒绝执行则记 `available=false` 缺口并补一次替代检索，不生成空报告。
+
+**SSE 桥接与中断**：同步生成器经 `sse_bridge` 转异步流；桥接层记录是否已见到 `done`，
+客户端在 `done` 前离开时先同步调用收尾回调（`RunFinalizer` 单次落库），再限时回收生产线程，
+迟到线程的写入被版本 CAS 拒绝。
+
 ### 4.3 知识库管理
 
 ```
-前端上传文件 → POST /api/knowledge/upload → 落盘 data/ 目录（按扩展名白名单过滤）
-前端触发重建 → POST /api/knowledge/rebuild → VectorStoreService 增量入库 → 返回 chunk 数
+上传/替换/删除 → 原子落盘 data/（document_id 规范化相对路径）→ 同步作业入队
+                      │
+                      ├─ 手动 POST /api/knowledge/rebuild（线程池，阻塞至完成）
+                      └─ 可选低频轮询（目录签名 → 稳定窗口 → 入队）
+                      ▼
+             build_generation（同一把构建锁）
+               扫描对账（清单：added / modified / unchanged / deleted / read_failed）
+               → 影子集合 agent_gen_<n>（未变文档复用旧向量）
+               → 校验块数 / 维度 / 文档覆盖 / 源文件未再变化
+               → CAS 切换活动指针（失败或过期构建不发布）
+               ▼
+        查询：每次解析活动代号 → 只读该代 → 结果元数据/来源带 generation
 ```
+
+- 没有「删库重建」步骤：旧代在新代发布前一直可查；删除只在完整枚举时推断，
+  新代发布后才不再命中。源目录整体不可用或 0 块可构建时拒绝发布空索引。
+- 发布后重启：活动指针在 `<向量库目录>/kb_generations.db`，重启读最后成功版本；
+  构建中崩溃留下的 `building` 记录可被识别为 `abandoned`，不会当成已发布版本。
+- 维护清理：`python -m rag.kb_builder --cleanup --keep-previous 1 --force`（建议停服；
+  进程内有在途读者时跳过该集合）。
+- 一致性窗口：轮询模式下，源目录变化到新代发布之间存在「轮询周期 + 稳定窗口 + 构建耗时」
+  的窗口，窗口内查询返回上一代；这是无空窗发布换来的有界延迟，不是实时同步。
+- 边界：单机、单应用进程、单活动集合；多 worker / 多副本不在支持范围。
 
 ### 4.4 人工转接（Handoff）
 
@@ -137,6 +194,19 @@ React 前端 ──HTTP+SSE──▶ FastAPI(API 层) ──▶ Orchestrator(路
   → 管理员 POST /api/admin/handoffs/{ticket_id}/reply 回复 → 状态置为 resolved / processing...
   → 用户 GET /api/handoff/{ticket_id}?access_key=... 查询 → 看到 human_reply 与 resolved
 ```
+
+**带诊断上下文转人工**
+
+- 请求带 `diagnosis_id` 时，工单摘要一律由服务端诊断快照生成（`summary_source: server_diagnosis_snapshot`）：
+  `confirmed_facts` / `checks_done` / `gaps` / `references` / `assumptions` /
+  `report_outline` / `pending_action` / `pending_question`；客户端传来的
+  `evidence_summary`、`diagnostic_result` 不进入工单。
+- 归属（`user_id` + `conversation_id`）与 `diagnosis_version` 校验都在建单之前，校验失败不产生工单；
+  `running → 409 DIAGNOSIS_BUSY`，`cancelled → 409 DIAGNOSIS_TERMINAL`；
+  已 `handed_off` 且已有绑定工单 → 直接返回该工单（`200` + `idempotent_replay`，不再下发凭证）。
+- 建单成功后原子关联诊断（`attach_ticket`，版本 CAS）；`created / waiting_user → handed_off`，
+  `completed / failed` 只挂 `ticket_id` 不改终态；关联失败会删除刚建工单并返回错误，
+  响应里 `diagnosis_linked` 如实反映是否关联成功。
 
 **安全设计**
 
@@ -208,7 +278,7 @@ class DeviceDataProvider(Protocol):
 | 概念 | 说明 |
 |------|------|
 | `user_id` | 演示用户标识（默认 `1001`；注册表映射 1001-1010 到各自设备）。未传时回退默认演示用户，不再随机生成 |
-| `conversation_id` | 服务端生成的会话标识，保存 `{user_id, messages, created_at, updated_at}`，仅保存上下文，不保存真实设备状态 |
+| `conversation_id` | 服务端生成的会话标识，保存 `{user_id, messages, created_at, updated_at}`；**进程内存**实现，重启后会话历史丢失（诊断状态另存 SQLite，可跨重启续接，见 4.2） |
 | `device_id` | 经设备注册表（`agent/services/device_registry.py`）由 `user_id` 解析；`user_id → device_id → 设备状态` 链路在服务端与客户端双重校验 |
 
 每次请求校验 `conversation_id` 是否属于当前 `user_id`，不归属则返回 403
@@ -272,3 +342,6 @@ sse_bridge(gen_factory):
 - **设备数据默认经 MCP**：`DEVICE_DATA_PROVIDER=mcp` 为生产默认，ToolRouter 不直连 CSV/Mock 服务，保证"文档说走 MCP、实际也走 MCP"。
 - **懒加载模型工厂**：`get_chat_model()` / `get_embed_model()` 首次调用才实例化，导入 `api.main` 无需 API Key，便于容器启动与测试打桩。
 - **Mock 友好的测试**：测试通过 monkeypatch `ChatModelFactory.generator` / `EmbeddingsFactory.generator` 注入确定性假模型，整套 pytest 零 API 费用、零网络。
+- **诊断状态用本地 SQLite 而非内存**：换来刷新/重启可续接、终态可审计；代价是单机写并发有限（单 worker 演示级），多实例需换外部数据库。
+- **执行租约 + 版本 CAS 而非进程锁**：客户端断开后不必等执行线程退出就能落终态；代价是单次阻塞超过租约（默认 600s，`DIAGNOSIS_RUN_LEASE_SECONDS`）仍可能被判失联。
+- **报告以结构化事实为主、模型结论降级为假设**：宁可写“故障原因尚未确认”，也不把模型推断塞进事实区；代价是报告更长，且需要证据 ID 贯穿。

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { adminGetHandoff, adminListHandoffs, adminReplyHandoff } from "./api";
+import { adminGetHandoff, adminListHandoffs, adminReplyHandoff, uploadKnowledge } from "./api";
 
 function jsonResponse(status: number, body: unknown): Response {
   return {
@@ -8,6 +8,17 @@ function jsonResponse(status: number, body: unknown): Response {
     json: () => Promise.resolve(body),
   } as unknown as Response;
 }
+
+describe("知识库上传结果", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("HTTP 200 但源文件保存失败时不能报告上传成功", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(
+      jsonResponse(200, { success: false, file_count: 0, errors: ["文档已存在，需要显式替换"] })
+    ));
+    await expect(uploadKnowledge([new File(["v2"], "guide.txt")])).rejects.toThrow("需要显式替换");
+  });
+});
 
 describe("管理端 api 鉴权（服务端会话 Cookie，不再发送 Token 头）", () => {
   const fetchMock = vi.fn();

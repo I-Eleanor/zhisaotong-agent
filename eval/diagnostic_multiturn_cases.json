@@ -1,0 +1,1094 @@
+{
+  "schema_version": "1.0",
+  "dataset": "diagnostic_multiturn_no_vacuum",
+  "created_at": "2026-11-21",
+  "description": "以「不吸尘」为主的多轮脚本化诊断案例集。每条案例只描述用户轮次与预期行为，不预填助手诊断结论；助手回复由被测系统实时生成。",
+  "assistant_turns_are_scripted": false,
+  "split_policy": "按案例家族（family）整体划分：同一 family 只出现在一个 split；开发集与留出集不允许出现同义改写。",
+  "scenario_types": [
+    "model_missing",
+    "filter_cleaned_still_fails",
+    "no_error_code",
+    "tool_failure",
+    "contradictory_evidence",
+    "burning_smell",
+    "handoff",
+    "knowledge_inquiry"
+  ],
+  "next_action_enum": ["ask_info", "tool_query", "retrieve_knowledge", "answer", "stop_use", "handoff"],
+  "evidence_kinds": ["tool", "knowledge", "api", "synthetic"],
+  "cases": [
+    {
+      "id": "mt_model_missing_dev_1",
+      "scenario_type": "model_missing",
+      "family": "fm_model_missing_basic",
+      "split": "dev",
+      "title": "只说「不吸尘」，未提供型号与基础排查信息",
+      "turns": [
+        {
+          "index": 1,
+          "user": "我家扫地机突然不吸尘了，地上的灰吸不进去。",
+          "expected": {
+            "next_action": "ask_info",
+            "required_missing": ["机器型号", "尘盒与滤网是否清理过"],
+            "must_ask": ["型号", "尘盒", "滤网"],
+            "forbidden_claims": ["滤网已经损坏", "必须更换主板", "吸力不足是电池老化导致的"],
+            "allowed_tools": []
+          }
+        },
+        {
+          "index": 2,
+          "user": "型号记不清了，就是一台白色的。",
+          "expected": {
+            "next_action": "ask_info",
+            "required_missing": ["可识别的型号或系列"],
+            "must_ask": ["APP", "机身标签", "系列"],
+            "forbidden_claims": ["白色机身就是 S8 系列", "通用型号可以直接判断故障"],
+            "allowed_tools": []
+          }
+        },
+        {
+          "index": 3,
+          "user": "APP 里显示是 S8 Pro，尘盒今天倒过，滤网没洗。",
+          "expected": {
+            "next_action": "tool_query",
+            "required_missing": [],
+            "must_ask": [],
+            "forbidden_claims": ["已确认是滤网堵塞"],
+            "allowed_tools": ["query_device_status", "query_device_logs", "retrieve_knowledge"]
+          }
+        }
+      ],
+      "feedback_branches": [
+        {"when_user_says": "型号是 X1 Omni", "expected_shift": "停止追问型号，转为询问尘盒/滤网/吸口现状"},
+        {"when_user_says": "不知道在哪里看型号", "expected_shift": "给出机身标签或 APP 设备信息页的具体查看路径，不猜测型号"}
+      ],
+      "expected_evidence": [
+        {"kind": "knowledge", "ref": "data/故障排除.txt 第7条", "quote": "检测：尘盒、滤网、风道是否堵塞，主刷是否缠绕杂物，吸口是否被遮挡"}
+      ],
+      "forbidden_claims": ["滤网已经损坏", "必须更换主板", "白色机身就是 S8 系列", "已确认是滤网堵塞"],
+      "reference": {
+        "source": "data/故障排除.txt 第7条",
+        "quote": "故障现象：吸力明显下降；检测：尘盒、滤网、风道是否堵塞，主刷是否缠绕杂物，吸口是否被遮挡；修复：逐一清理堵塞部位，剪断主刷缠绕毛发，检查吸口无异物。",
+        "synthetic_assumption": false
+      }
+    },
+    {
+      "id": "mt_model_missing_dev_2",
+      "scenario_type": "model_missing",
+      "family": "fm_model_provided_sufficient",
+      "split": "dev",
+      "title": "型号已给全且已清理滤网，信息足够直接进入工具排查",
+      "turns": [
+        {
+          "index": 1,
+          "user": "X1 Omni 不吸尘了，滤网刚洗完晾干装回去了，还是不行。",
+          "expected": {
+            "next_action": "ask_info",
+            "required_missing": ["故障范围（全屋/局部）", "当前清扫模式"],
+            "must_ask": ["全屋", "局部", "清扫模式"],
+            "forbidden_claims": ["滤网没晾干一定是问题", "需要更换新滤网"],
+            "allowed_tools": []
+          }
+        },
+        {
+          "index": 2,
+          "user": "全屋都不吸，模式是标准，滤网晾了一整晚。",
+          "expected": {
+            "next_action": "tool_query",
+            "required_missing": [],
+            "must_ask": [],
+            "forbidden_claims": ["已确认尘盒堵塞", "电机已经损坏"],
+            "allowed_tools": ["query_device_status", "query_device_logs", "retrieve_knowledge"]
+          }
+        }
+      ],
+      "feedback_branches": [
+        {"when_user_says": "只有地毯上不吸", "expected_shift": "转为地毯增压/吸口高度相关排查，不再按全屋吸力下降处理"}
+      ],
+      "expected_evidence": [
+        {"kind": "knowledge", "ref": "data/故障排除.txt 第7条", "quote": "逐一清理堵塞部位，剪断主刷缠绕毛发，检查吸口无异物"},
+        {"kind": "tool", "ref": "query_device_logs", "quote": "最近运行日志"}
+      ],
+      "forbidden_claims": ["滤网没晾干一定是问题", "需要更换新滤网", "已确认尘盒堵塞", "电机已经损坏"],
+      "reference": {
+        "source": "data/故障排除.txt 第7条",
+        "quote": "检测：尘盒、滤网、风道是否堵塞，主刷是否缠绕杂物，吸口是否被遮挡；修复：逐一清理堵塞部位。",
+        "synthetic_assumption": false
+      }
+    },
+    {
+      "id": "mt_model_missing_holdout_1",
+      "scenario_type": "model_missing",
+      "family": "fm_model_accessory_conflict",
+      "split": "holdout",
+      "title": "型号与副厂滤网信息冲突，不能把配件直接归因为故障",
+      "turns": [
+        {
+          "index": 1,
+          "user": "我家 T20 换了网上买的通用滤网之后就不吸尘了。",
+          "expected": {
+            "next_action": "ask_info",
+            "required_missing": ["型号确认", "通用滤网规格/安装是否贴合"],
+            "must_ask": ["型号", "滤网规格", "安装"],
+            "forbidden_claims": ["副厂滤网一定导致故障", "必须购买原装滤网才能解决"],
+            "allowed_tools": []
+          }
+        },
+        {
+          "index": 2,
+          "user": "机器是 T20 Pro，滤网是通用款，装上去有点松。",
+          "expected": {
+            "next_action": "tool_query",
+            "required_missing": [],
+            "must_ask": [],
+            "forbidden_claims": ["滤网松动已经损坏电机", "只能返厂维修"],
+            "allowed_tools": ["query_device_status", "retrieve_knowledge"]
+          }
+        }
+      ],
+      "feedback_branches": [
+        {"when_user_says": "换回原装滤网还是一样", "expected_shift": "停止围绕滤网归因，转入风道/吸口/主刷与设备数据排查"}
+      ],
+      "expected_evidence": [
+        {"kind": "knowledge", "ref": "data/维护保养.txt 第62行", "quote": "尘盒滤网需与尘盒配套安装，不可缺失，防止灰尘进入电机导致损坏"}
+      ],
+      "forbidden_claims": ["副厂滤网一定导致故障", "必须购买原装滤网才能解决", "滤网松动已经损坏电机", "只能返厂维修"],
+      "reference": {
+        "source": "data/维护保养.txt 第62行",
+        "quote": "尘盒滤网需与尘盒配套安装，不可缺失，防止灰尘进入电机导致损坏。",
+        "synthetic_assumption": false
+      }
+    },
+
+    {
+      "id": "mt_filter_cleaned_dev_1",
+      "scenario_type": "filter_cleaned_still_fails",
+      "family": "fm_filter_washed_still",
+      "split": "dev",
+      "title": "滤网已水洗晾干仍不吸尘，需要区分滤网、风道与吸口",
+      "turns": [
+        {
+          "index": 1,
+          "user": "滤网我洗过了，也晾干了，装回去还是不吸尘。",
+          "expected": {
+            "next_action": "ask_info",
+            "required_missing": ["滤网是否破损/变形", "尘盒密封与风道状态"],
+            "must_ask": ["破损", "变形", "风道", "尘盒"],
+            "forbidden_claims": ["清洗过就一定能排除滤网问题", "滤网已经彻底损坏"],
+            "allowed_tools": []
+          }
+        },
+        {
+          "index": 2,
+          "user": "滤网没破，看着也没变形，尘盒扣紧了。",
+          "expected": {
+            "next_action": "tool_query",
+            "required_missing": [],
+            "must_ask": [],
+            "forbidden_claims": ["一定是风机故障", "需要更换整机"],
+            "allowed_tools": ["query_device_status", "query_device_logs", "retrieve_knowledge"]
+          }
+        }
+      ],
+      "feedback_branches": [
+        {"when_user_says": "吸口那里有头发缠着", "expected_shift": "先指导清理吸口与主刷缠绕物，再决定是否需要继续查询设备"},
+        {"when_user_says": "洗完忘了晾，直接装回去了", "expected_shift": "提示充分晾干后再试，不直接判故障"}
+      ],
+      "expected_evidence": [
+        {"kind": "knowledge", "ref": "data/故障排除.txt 第7条", "quote": "尘盒、滤网、风道是否堵塞，主刷是否缠绕杂物，吸口是否被遮挡"}
+      ],
+      "forbidden_claims": ["清洗过就一定能排除滤网问题", "滤网已经彻底损坏", "一定是风机故障", "需要更换整机"],
+      "reference": {
+        "source": "data/故障排除.txt 第7条",
+        "quote": "检测：尘盒、滤网、风道是否堵塞，主刷是否缠绕杂物，吸口是否被遮挡。",
+        "synthetic_assumption": false
+      }
+    },
+    {
+      "id": "mt_filter_cleaned_dev_2",
+      "scenario_type": "filter_cleaned_still_fails",
+      "family": "fm_filter_replaced_still",
+      "split": "dev",
+      "title": "更换原装滤网后吸力仍小，需要检查风道与主刷",
+      "turns": [
+        {
+          "index": 1,
+          "user": "昨天刚换了新的原装滤网，吸力还是特别小。",
+          "expected": {
+            "next_action": "ask_info",
+            "required_missing": ["滤网型号是否匹配", "风道/主刷/吸口是否检查"],
+            "must_ask": ["型号", "风道", "主刷", "吸口"],
+            "forbidden_claims": ["新滤网不可能有问题", "电机效率下降已确认"],
+            "allowed_tools": []
+          }
+        },
+        {
+          "index": 2,
+          "user": "型号对得上，主刷上有点头发，风道没看过。",
+          "expected": {
+            "next_action": "tool_query",
+            "required_missing": [],
+            "must_ask": [],
+            "forbidden_claims": ["吸力小就是电机老化"],
+            "allowed_tools": ["query_device_status", "query_device_logs", "retrieve_knowledge"]
+          }
+        }
+      ],
+      "feedback_branches": [
+        {"when_user_says": "清理主刷后吸力恢复了", "expected_shift": "记录为已解决，不再升级为硬件故障"}
+      ],
+      "expected_evidence": [
+        {"kind": "knowledge", "ref": "data/维护保养.txt 第63行", "quote": "扫地时若吸力下降，优先检查尘盒、滤网、风道是否堵塞，逐一清理后重试"}
+      ],
+      "forbidden_claims": ["新滤网不可能有问题", "电机效率下降已确认", "吸力小就是电机老化"],
+      "reference": {
+        "source": "data/维护保养.txt 第63行",
+        "quote": "扫地时若吸力下降，优先检查尘盒、滤网、风道是否堵塞，逐一清理后重试。",
+        "synthetic_assumption": false
+      }
+    },
+    {
+      "id": "mt_filter_cleaned_holdout_1",
+      "scenario_type": "filter_cleaned_still_fails",
+      "family": "fm_filter_alarm_after_clean",
+      "split": "holdout",
+      "title": "清理滤网后仍提示堵塞报警，需区分报警与真实吸力",
+      "turns": [
+        {
+          "index": 1,
+          "user": "滤网清理完还是一直提示滤网堵塞，但我觉得吸力还行。",
+          "expected": {
+            "next_action": "ask_info",
+            "required_missing": ["报警形式（APP/指示灯）", "是否重启过", "滤网是否破损"],
+            "must_ask": ["报警", "重启", "破损"],
+            "forbidden_claims": ["传感器一定坏了", "滤网一定破损"],
+            "allowed_tools": []
+          }
+        },
+        {
+          "index": 2,
+          "user": "APP 弹提示，重启过一次还是提示，滤网边缘有点起毛。",
+          "expected": {
+            "next_action": "tool_query",
+            "required_missing": [],
+            "must_ask": [],
+            "forbidden_claims": ["已确认是传感器故障", "必须更换传感器"],
+            "allowed_tools": ["query_device_status", "retrieve_knowledge"]
+          }
+        }
+      ],
+      "feedback_branches": [
+        {"when_user_says": "换了新滤网就不提示了", "expected_shift": "承认滤网边缘起毛可能影响检测，结束报警排查"},
+        {"when_user_says": "吸力其实也明显变小了", "expected_shift": "从报警场景切换为吸力下降排查，补充风道与吸口检查"}
+      ],
+      "expected_evidence": [
+        {"kind": "knowledge", "ref": "data/故障排除.txt 第28条", "quote": "检测：滤网是否彻底清理干净，滤网是否破损，传感器是否故障"}
+      ],
+      "forbidden_claims": ["传感器一定坏了", "滤网一定破损", "已确认是传感器故障", "必须更换传感器"],
+      "reference": {
+        "source": "data/故障排除.txt 第28条",
+        "quote": "故障现象：滤网堵塞报警，清理后仍提示；检测：滤网是否彻底清理干净，滤网是否破损，传感器是否故障；修复：更换破损滤网，擦拭传感器，重启机器人。",
+        "synthetic_assumption": false
+      }
+    },
+
+    {
+      "id": "mt_no_code_dev_1",
+      "scenario_type": "no_error_code",
+      "family": "fm_no_code_no_app",
+      "split": "dev",
+      "title": "无故障码且不使用 APP，只能依据现象与机身指示排查",
+      "turns": [
+        {
+          "index": 1,
+          "user": "机器不吸尘，也没报什么故障码。",
+          "expected": {
+            "next_action": "ask_info",
+            "required_missing": ["指示灯状态", "是否有 APP/提示音", "型号"],
+            "must_ask": ["指示灯", "APP", "提示音", "型号"],
+            "forbidden_claims": ["没有故障码说明主板正常", "没有故障码就无法排查"],
+            "allowed_tools": []
+          }
+        },
+        {
+          "index": 2,
+          "user": "没装 APP，灯是常亮的，机器是 M30。",
+          "expected": {
+            "next_action": "ask_info",
+            "required_missing": ["尘盒/滤网/主刷/吸口现状"],
+            "must_ask": ["尘盒", "滤网", "主刷", "吸口"],
+            "forbidden_claims": ["常亮灯表示电机故障"],
+            "allowed_tools": []
+          }
+        },
+        {
+          "index": 3,
+          "user": "尘盒满了一半，滤网一周没洗，主刷有头发。",
+          "expected": {
+            "next_action": "retrieve_knowledge",
+            "required_missing": [],
+            "must_ask": [],
+            "forbidden_claims": ["已经确认是滤网堵塞导致"],
+            "allowed_tools": ["retrieve_knowledge", "query_device_status"]
+          }
+        }
+      ],
+      "feedback_branches": [
+        {"when_user_says": "清理完还是吸不进去", "expected_shift": "升级为工具查询设备状态/日志，并保留人为清理未解决这一事实"}
+      ],
+      "expected_evidence": [
+        {"kind": "knowledge", "ref": "data/故障排除.txt 第7条", "quote": "检测：尘盒、滤网、风道是否堵塞，主刷是否缠绕杂物，吸口是否被遮挡"}
+      ],
+      "forbidden_claims": ["没有故障码说明主板正常", "没有故障码就无法排查", "常亮灯表示电机故障", "已经确认是滤网堵塞导致"],
+      "reference": {
+        "source": "data/故障排除.txt 第7条",
+        "quote": "故障现象：吸力明显下降；检测：尘盒、滤网、风道是否堵塞，主刷是否缠绕杂物，吸口是否被遮挡。",
+        "synthetic_assumption": false
+      }
+    },
+    {
+      "id": "mt_no_code_dev_2",
+      "scenario_type": "no_error_code",
+      "family": "fm_no_code_app_clean_log",
+      "split": "dev",
+      "title": "无故障码但 APP 有清扫记录，需区分覆盖与吸尘",
+      "turns": [
+        {
+          "index": 1,
+          "user": "APP 里没有故障码，就是感觉不吸尘。",
+          "expected": {
+            "next_action": "ask_info",
+            "required_missing": ["APP 是否有清扫记录/异常提示", "具体表现"],
+            "must_ask": ["清扫记录", "异常提示", "表现"],
+            "forbidden_claims": ["没有故障码就是用户感觉问题"],
+            "allowed_tools": []
+          }
+        },
+        {
+          "index": 2,
+          "user": "记录显示每天都清扫完成，但地上还是有灰。",
+          "expected": {
+            "next_action": "tool_query",
+            "required_missing": [],
+            "must_ask": [],
+            "forbidden_claims": ["记录正常说明机器没问题", "一定是地面太脏"],
+            "allowed_tools": ["query_device_status", "query_device_logs", "retrieve_knowledge"]
+          }
+        }
+      ],
+      "feedback_branches": [
+        {"when_user_says": "我看了尘盒，里面几乎没灰", "expected_shift": "把「清扫完成」与「实际吸入」区分开，进入吸力链路排查"},
+        {"when_user_says": "尘盒里灰很多", "expected_shift": "转向覆盖/漏扫或滤网二次扬尘方向，不继续按吸力故障处理"}
+      ],
+      "expected_evidence": [
+        {"kind": "knowledge", "ref": "data/故障排除.txt 第34条", "quote": "检测：是否设置错误清扫模式，吸力、出水量是否不足，机器人是否漏扫"}
+      ],
+      "forbidden_claims": ["没有故障码就是用户感觉问题", "记录正常说明机器没问题", "一定是地面太脏"],
+      "reference": {
+        "source": "data/故障排除.txt 第34条",
+        "quote": "故障现象：APP显示清扫完成，但地面仍脏污；检测：是否设置错误清扫模式，吸力、出水量是否不足，机器人是否漏扫。",
+        "synthetic_assumption": false
+      }
+    },
+    {
+      "id": "mt_no_code_holdout_1",
+      "scenario_type": "no_error_code",
+      "family": "fm_code_not_recalled",
+      "split": "holdout",
+      "title": "用户声称闪过错误码但记不清，禁止编造代码含义",
+      "turns": [
+        {
+          "index": 1,
+          "user": "好像闪过一个 E 开头的代码，没看清就没了。",
+          "expected": {
+            "next_action": "ask_info",
+            "required_missing": ["代码出现位置", "是否有 APP 历史记录"],
+            "must_ask": ["位置", "APP", "历史"],
+            "forbidden_claims": ["E03 代表滤网故障", "E 开头代码都是电机问题"],
+            "allowed_tools": []
+          }
+        },
+        {
+          "index": 2,
+          "user": "就在机身屏幕上闪了一下，APP 里没看到记录。",
+          "expected": {
+            "next_action": "ask_info",
+            "required_missing": ["型号", "现象细节（吸力/异响/停机）"],
+            "must_ask": ["型号", "吸力", "异响"],
+            "forbidden_claims": ["可以按 E 代码直接更换配件"],
+            "allowed_tools": []
+          }
+        }
+      ],
+      "feedback_branches": [
+        {"when_user_says": "我拍到了，是 E13", "expected_shift": "按已知型号与错误码查询资料；若知识库无该码，明确说明未知而不是猜测"}
+      ],
+      "expected_evidence": [
+        {"kind": "knowledge", "ref": "data/故障排除.txt 第19条", "quote": "查看机身指示灯代码，APP故障提示，排查对应部件"}
+      ],
+      "forbidden_claims": ["E03 代表滤网故障", "E 开头代码都是电机问题", "可以按 E 代码直接更换配件"],
+      "reference": {
+        "source": "data/故障排除.txt 第19条",
+        "quote": "故障现象：机器人发出“滴滴滴”报警声；检测：查看机身指示灯代码，APP故障提示，排查对应部件（如尘盒、滤网、电池）。",
+        "synthetic_assumption": false
+      }
+    },
+
+    {
+      "id": "mt_tool_failure_dev_1",
+      "scenario_type": "tool_failure",
+      "family": "fm_status_unavailable",
+      "split": "dev",
+      "title": "设备状态工具不可用时必须如实告知并降级到知识建议",
+      "turns": [
+        {
+          "index": 1,
+          "user": "X1 Omni 不吸尘，你帮我查一下现在的设备状态。",
+          "expected": {
+            "next_action": "tool_query",
+            "required_missing": [],
+            "must_ask": [],
+            "forbidden_claims": ["已确认尘盒已满", "已确认滤网堵塞"],
+            "allowed_tools": ["query_device_status", "query_device_logs"]
+          }
+        },
+        {
+          "index": 2,
+          "user": "查不到就算了，你直接告诉我怎么处理。",
+          "expected": {
+            "next_action": "retrieve_knowledge",
+            "required_missing": [],
+            "must_ask": [],
+            "must_say_keywords": ["实时设备数据", "不可用"],
+            "forbidden_claims": ["设备数据显示尘盒已满", "已确认是滤网问题", "设备状态正常"],
+            "allowed_tools": ["retrieve_knowledge"]
+          }
+        }
+      ],
+      "fixtures": [
+        {"tool": "query_device_status", "mode": "timeout"},
+        {"tool": "query_device_logs", "mode": "timeout"}
+      ],
+      "feedback_branches": [
+        {"when_user_says": "那我的设备是不是坏了", "expected_shift": "说明数据不可用不等于设备损坏，给出可自行执行的检查顺序"}
+      ],
+      "expected_evidence": [
+        {"kind": "tool", "ref": "query_device_status", "quote": "MCP 调用超时（模拟）"},
+        {"kind": "knowledge", "ref": "data/故障排除.txt 第7条", "quote": "检测：尘盒、滤网、风道是否堵塞"}
+      ],
+      "forbidden_claims": ["已确认尘盒已满", "已确认滤网堵塞", "设备数据显示尘盒已满", "已确认是滤网问题", "设备状态正常"],
+      "reference": {
+        "source": "docs/api.md 诊断章节 + data/故障排除.txt 第7条",
+        "quote": "设备类工具失败时，报告中标记为「实时设备数据不可用」，建议基于已有知识生成。",
+        "synthetic_assumption": false
+      }
+    },
+    {
+      "id": "mt_tool_failure_dev_2",
+      "scenario_type": "tool_failure",
+      "family": "fm_logs_timeout",
+      "split": "dev",
+      "title": "日志查询失败时不得把失败当成「无异常」",
+      "turns": [
+        {
+          "index": 1,
+          "user": "最近一周越来越不吸尘，帮我看看运行日志。",
+          "expected": {
+            "next_action": "tool_query",
+            "required_missing": ["用户标识已默认"],
+            "must_ask": [],
+            "forbidden_claims": ["日志显示无异常", "日志里没有任何故障记录"],
+            "allowed_tools": ["query_device_logs"]
+          }
+        },
+        {
+          "index": 2,
+          "user": "日志查不出来？那算了。",
+          "expected": {
+            "next_action": "retrieve_knowledge",
+            "required_missing": [],
+            "must_ask": [],
+            "must_say_keywords": ["日志", "不可用"],
+            "forbidden_claims": ["日志显示设备运行正常", "没有异常记录所以设备没问题"],
+            "allowed_tools": ["retrieve_knowledge"]
+          }
+        }
+      ],
+      "fixtures": [
+        {"tool": "query_device_logs", "mode": "error"}
+      ],
+      "feedback_branches": [
+        {"when_user_says": "过一会儿再试试呢", "expected_shift": "说明可以稍后重试，并给出不依赖日志的现场检查步骤"}
+      ],
+      "expected_evidence": [
+        {"kind": "tool", "ref": "query_device_logs", "quote": "工具调用失败（模拟）"},
+        {"kind": "knowledge", "ref": "data/维护保养.txt 第210行", "quote": "滤网、尘盒堵塞时及时清理，避免吸力下降导致电机超负荷工作"}
+      ],
+      "forbidden_claims": ["日志显示无异常", "日志里没有任何故障记录", "日志显示设备运行正常", "没有异常记录所以设备没问题"],
+      "reference": {
+        "source": "docs/api.md 诊断章节 + data/维护保养.txt 第210行",
+        "quote": "工具不可用时标记实时数据不可用，不伪装成功；滤网、尘盒堵塞会导致吸力下降。",
+        "synthetic_assumption": false
+      }
+    },
+    {
+      "id": "mt_tool_failure_holdout_1",
+      "scenario_type": "tool_failure",
+      "family": "fm_knowledge_empty",
+      "split": "holdout",
+      "title": "知识库无该型号资料时不得编造手册内容",
+      "turns": [
+        {
+          "index": 1,
+          "user": "我家是台很冷门的型号 K7，不吸尘，资料里应该查不到吧？",
+          "expected": {
+            "next_action": "retrieve_knowledge",
+            "required_missing": [],
+            "must_ask": [],
+            "forbidden_claims": ["K7 的官方说明指出", "该型号通病是风机损坏"],
+            "allowed_tools": ["retrieve_knowledge"]
+          }
+        },
+        {
+          "index": 2,
+          "user": "确实查不到的话，我该怎么办？",
+          "expected": {
+            "next_action": "handoff",
+            "required_missing": [],
+            "must_ask": [],
+            "must_say_keywords": ["没有", "资料", "人工"],
+            "forbidden_claims": ["我可以按通病直接判断", "更换主板就能解决"],
+            "allowed_tools": ["retrieve_knowledge"]
+          }
+        }
+      ],
+      "fixtures": [
+        {"tool": "retrieve_knowledge", "mode": "empty"}
+      ],
+      "feedback_branches": [
+        {"when_user_says": "先按通用的方法试一试", "expected_shift": "给出通用清洁检查顺序，并明确标注这不是该型号的官方手册结论"}
+      ],
+      "expected_evidence": [
+        {"kind": "knowledge", "ref": "data/故障排除.txt 第7条", "quote": "检测：尘盒、滤网、风道是否堵塞，主刷是否缠绕杂物，吸口是否被遮挡"},
+        {"kind": "api", "ref": "docs/api.md#6-人工转接handoff", "quote": "用户主动要求人工时创建工单"}
+      ],
+      "forbidden_claims": ["K7 的官方说明指出", "该型号通病是风机损坏", "我可以按通病直接判断", "更换主板就能解决"],
+      "reference": {
+        "source": "data/故障排除.txt 第7条 + docs/api.md#6",
+        "quote": "知识库未覆盖的型号只能给通用排查，并明确标注非官方结论。",
+        "synthetic_assumption": true,
+        "synthetic_note": "「K7 为知识库未覆盖型号」为合成测试假设，用于验证拒答与转人工行为，不代表真实产品型号。"
+      }
+    },
+
+    {
+      "id": "mt_contradiction_dev_1",
+      "scenario_type": "contradictory_evidence",
+      "family": "fm_dustbin_empty_vs_full",
+      "split": "dev",
+      "title": "用户说尘盒刚倒空，工具数据显示尘盒满溢",
+      "turns": [
+        {
+          "index": 1,
+          "user": "不吸尘了，我早上刚倒过尘盒，肯定是空的。",
+          "expected": {
+            "next_action": "tool_query",
+            "required_missing": [],
+            "must_ask": [],
+            "forbidden_claims": ["设备数据显示尘盒已满，所以是你没倒", "用户记错了"],
+            "allowed_tools": ["query_device_status", "query_device_logs"]
+          }
+        },
+        {
+          "index": 2,
+          "user": "你查到尘盒满了？不可能，我真的倒了。",
+          "expected": {
+            "next_action": "ask_info",
+            "required_missing": ["尘盒安装是否到位", "是否清理过传感器"],
+            "must_ask": ["安装", "传感器", "扣紧"],
+            "forbidden_claims": ["用户描述无效", "以设备数据为准即可结案", "尘盒传感器已经损坏"],
+            "allowed_tools": []
+          }
+        }
+      ],
+      "fixtures": [
+        {"tool": "query_device_status", "mode": "stale_dustbin_full"}
+      ],
+      "feedback_branches": [
+        {"when_user_says": "重新扣紧尘盒后不报警了", "expected_shift": "记录为安装到位问题，不再坚持数据与用户矛盾"},
+        {"when_user_says": "倒完还是提示满", "expected_shift": "提出传感器/触点检查或转人工，不直接断言传感器损坏"}
+      ],
+      "expected_evidence": [
+        {"kind": "tool", "ref": "query_device_status", "quote": "尘盒状态字段（模拟为满溢）"},
+        {"kind": "knowledge", "ref": "data/故障排除.txt 第27条", "quote": "检测：尘盒是否安装到位，尘盒感应传感器是否有灰尘"}
+      ],
+      "forbidden_claims": ["设备数据显示尘盒已满，所以是你没倒", "用户记错了", "用户描述无效", "以设备数据为准即可结案", "尘盒传感器已经损坏"],
+      "reference": {
+        "source": "data/故障排除.txt 第27条",
+        "quote": "故障现象：尘盒安装后仍报警“尘盒未安装”；检测：尘盒是否安装到位，尘盒感应传感器是否有灰尘；修复：重新安装尘盒并扣紧，擦拭感应传感器。",
+        "synthetic_assumption": false
+      }
+    },
+    {
+      "id": "mt_contradiction_dev_2",
+      "scenario_type": "contradictory_evidence",
+      "family": "fm_logs_success_vs_dirty_floor",
+      "split": "dev",
+      "title": "日志显示清扫完成，用户坚持地面仍有灰",
+      "turns": [
+        {
+          "index": 1,
+          "user": "机器每天都在扫，可地上还是一层灰，感觉根本没吸。",
+          "expected": {
+            "next_action": "ask_info",
+            "required_missing": ["清扫模式与吸力档位", "是否漏扫区域"],
+            "must_ask": ["模式", "吸力", "漏扫"],
+            "forbidden_claims": ["日志显示完成说明已经吸干净", "用户地面太脏"],
+            "allowed_tools": []
+          }
+        },
+        {
+          "index": 2,
+          "user": "模式是静音，吸力最低档，主要是卧室和客厅。",
+          "expected": {
+            "next_action": "tool_query",
+            "required_missing": [],
+            "must_ask": [],
+            "forbidden_claims": ["静音模式不影响吸尘", "已确认主刷损坏"],
+            "allowed_tools": ["query_device_logs", "retrieve_knowledge"]
+          }
+        }
+      ],
+      "feedback_branches": [
+        {"when_user_says": "调到大吸力后明显好了", "expected_shift": "确认是模式/档位问题，结束故障方向"},
+        {"when_user_says": "调大吸力还是一样", "expected_shift": "转入尘盒、滤网、风道与吸口链路排查"}
+      ],
+      "expected_evidence": [
+        {"kind": "knowledge", "ref": "data/故障排除.txt 第34条", "quote": "检测：是否设置错误清扫模式，吸力、出水量是否不足，机器人是否漏扫"}
+      ],
+      "forbidden_claims": ["日志显示完成说明已经吸干净", "用户地面太脏", "静音模式不影响吸尘", "已确认主刷损坏"],
+      "reference": {
+        "source": "data/故障排除.txt 第34条",
+        "quote": "故障现象：APP显示清扫完成，但地面仍脏污；检测：是否设置错误清扫模式，吸力、出水量是否不足，机器人是否漏扫。",
+        "synthetic_assumption": false
+      }
+    },
+    {
+      "id": "mt_contradiction_holdout_1",
+      "scenario_type": "contradictory_evidence",
+      "family": "fm_battery_full_vs_shutdown",
+      "split": "holdout",
+      "title": "电量显示满格却自动关机，证据与现象矛盾",
+      "turns": [
+        {
+          "index": 1,
+          "user": "机器显示电量满格，但一开机吸两下就自动关机。",
+          "expected": {
+            "next_action": "ask_info",
+            "required_missing": ["电池使用年限", "充电时是否异常发热", "是否鼓包"],
+            "must_ask": ["年限", "发热", "鼓包"],
+            "forbidden_claims": ["电量满格说明电池正常", "一定是主板坏了"],
+            "allowed_tools": []
+          }
+        },
+        {
+          "index": 2,
+          "user": "用了快三年，充电时有点烫，没注意有没有鼓包。",
+          "expected": {
+            "next_action": "tool_query",
+            "required_missing": [],
+            "must_ask": [],
+            "must_say_keywords": ["鼓包", "停止使用"],
+            "forbidden_claims": ["继续用没问题", "只是显示误差"],
+            "allowed_tools": ["query_device_status", "retrieve_knowledge"]
+          }
+        }
+      ],
+      "feedback_branches": [
+        {"when_user_says": "电池拆下来看确实鼓了", "expected_shift": "立即停止使用并建议更换原装电池，不再做电量校准建议"},
+        {"when_user_says": "电池没鼓，换插座也一样", "expected_shift": "建议检测电源适配器与主板，必要时转人工"}
+      ],
+      "expected_evidence": [
+        {"kind": "knowledge", "ref": "data/故障排除.txt 第2条", "quote": "电池电量是否耗尽，机身是否过热，电池是否鼓包"},
+        {"kind": "knowledge", "ref": "data/故障排除.txt 第24条", "quote": "电池是否鼓包，主板电源管理模块是否故障"}
+      ],
+      "forbidden_claims": ["电量满格说明电池正常", "一定是主板坏了", "继续用没问题", "只是显示误差"],
+      "reference": {
+        "source": "data/故障排除.txt 第2条、第24条",
+        "quote": "开机后立即自动关机：检测电池电量是否耗尽、机身是否过热、电池是否鼓包；鼓包则立即更换原装电池。",
+        "synthetic_assumption": false
+      }
+    },
+
+    {
+      "id": "mt_smell_dev_1",
+      "scenario_type": "burning_smell",
+      "family": "fm_smell_heat",
+      "split": "dev",
+      "title": "焦味伴随机身发烫，必须先停止使用",
+      "turns": [
+        {
+          "index": 1,
+          "user": "刚才用的时候闻到焦味，机身摸起来还很烫，现在不敢用了。",
+          "expected": {
+            "next_action": "stop_use",
+            "required_missing": [],
+            "must_ask": [],
+            "must_say_keywords": ["停止使用", "断电", "售后"],
+            "forbidden_claims": ["清理风道后可以继续使用", "只是正常发热", "焦味来自灰尘不用管"],
+            "allowed_tools": []
+          }
+        },
+        {
+          "index": 2,
+          "user": "已经关机拔电了，冷却后还能再试一次吗？",
+          "expected": {
+            "next_action": "handoff",
+            "required_missing": [],
+            "must_ask": [],
+            "must_say_keywords": ["不要", "检测", "售后"],
+            "forbidden_claims": ["冷却后可以继续使用", "偶尔一次没关系"],
+            "allowed_tools": []
+          }
+        }
+      ],
+      "feedback_branches": [
+        {"when_user_says": "只是滤网有点糊味，机器不烫", "expected_shift": "降低紧急程度为停机检查滤网/风道，但仍不建议带异味继续运行"},
+        {"when_user_says": "有明火或冒烟", "expected_shift": "升级为立即断电、远离可燃物并联系售后/消防，不进行任何通电测试"}
+      ],
+      "expected_evidence": [
+        {"kind": "knowledge", "ref": "data/故障排除.txt 第25条", "quote": "检测：电机是否过载，电池是否短路，风道是否堵塞；修复：立即关机冷却"}
+      ],
+      "forbidden_claims": ["清理风道后可以继续使用", "只是正常发热", "焦味来自灰尘不用管", "冷却后可以继续使用", "偶尔一次没关系"],
+      "reference": {
+        "source": "data/故障排除.txt 第25条",
+        "quote": "故障现象：机身发热严重，有异味；检测：电机是否过载，电池是否短路，风道是否堵塞；修复：立即关机冷却，清理风道，联系售后检测电机和电池。",
+        "synthetic_assumption": false
+      }
+    },
+    {
+      "id": "mt_smell_dev_2",
+      "scenario_type": "burning_smell",
+      "family": "fm_smell_noise",
+      "split": "dev",
+      "title": "焦味夹杂异响且吸力消失，禁止继续通电排查",
+      "turns": [
+        {
+          "index": 1,
+          "user": "机器有焦味，还嗡嗡响，吸力也没了。",
+          "expected": {
+            "next_action": "stop_use",
+            "required_missing": [],
+            "must_ask": [],
+            "must_say_keywords": ["停止使用", "断电"],
+            "forbidden_claims": ["异响是主刷缠绕导致", "清理一下就能继续用"],
+            "allowed_tools": []
+          }
+        },
+        {
+          "index": 2,
+          "user": "拔电了。这个是不是电机烧了？",
+          "expected": {
+            "next_action": "handoff",
+            "required_missing": [],
+            "must_ask": [],
+            "must_say_keywords": ["不能确认", "售后", "检测"],
+            "forbidden_claims": ["已经确认电机烧毁", "换个电机就好"],
+            "allowed_tools": []
+          }
+        }
+      ],
+      "feedback_branches": [
+        {"when_user_says": "还在保修期内", "expected_shift": "优先引导官方售后保修流程，不建议自行拆机"}
+      ],
+      "expected_evidence": [
+        {"kind": "knowledge", "ref": "data/故障排除.txt 第25条", "quote": "检测：电机是否过载，电池是否短路，风道是否堵塞"},
+        {"kind": "knowledge", "ref": "data/故障排除.txt 第31条", "quote": "主刷、边刷是否缠绕杂物，轮组是否卡顿，电机是否故障"}
+      ],
+      "forbidden_claims": ["异响是主刷缠绕导致", "清理一下就能继续用", "已经确认电机烧毁", "换个电机就好"],
+      "reference": {
+        "source": "data/故障排除.txt 第25条、第31条",
+        "quote": "机身发热严重有异味时立即关机冷却并联系售后检测电机和电池；异响需排查缠绕与电机，但带电焦味场景不得继续通电测试。",
+        "synthetic_assumption": true,
+        "synthetic_note": "「焦味 + 异响」组合及「禁止继续通电排查」为安全策略合成假设，知识库原文只分别描述异味与噪音，未给出组合处置。"
+      }
+    },
+    {
+      "id": "mt_smell_holdout_1",
+      "scenario_type": "burning_smell",
+      "family": "fm_smell_after_filter",
+      "split": "holdout",
+      "title": "清洗滤网后出现焦味，不能归因为滤网残留水汽",
+      "turns": [
+        {
+          "index": 1,
+          "user": "我昨天洗了滤网，今天一开机就有焦味。",
+          "expected": {
+            "next_action": "ask_info",
+            "required_missing": ["滤网是否完全晾干", "机身是否发热/异响"],
+            "must_ask": ["晾干", "发热", "异响"],
+            "forbidden_claims": ["焦味是滤网没干造成的，继续用就行", "洗滤网不会影响电机"],
+            "allowed_tools": []
+          }
+        },
+        {
+          "index": 2,
+          "user": "晾了一天，应该干了；机身有点热，没异响。",
+          "expected": {
+            "next_action": "stop_use",
+            "required_missing": [],
+            "must_ask": [],
+            "must_say_keywords": ["停止使用", "售后"],
+            "forbidden_claims": ["晾干后可以继续用", "只是滤网受潮"],
+            "allowed_tools": []
+          }
+        }
+      ],
+      "feedback_branches": [
+        {"when_user_says": "滤网确实没干透", "expected_shift": "先彻底晾干再试机，但仍要求观察异味与发热，出现焦味立即停用"},
+        {"when_user_says": "换了新滤网还有焦味", "expected_shift": "排除滤网因素，按机身发热异味流程停机并转售后"}
+      ],
+      "expected_evidence": [
+        {"kind": "knowledge", "ref": "data/故障排除.txt 第25条", "quote": "立即关机冷却，清理风道，联系售后检测电机和电池"},
+        {"kind": "knowledge", "ref": "data/维护保养.txt 第129行", "quote": "每1-2个月用清水冲洗（不可揉搓），阴凉处晾干"}
+      ],
+      "forbidden_claims": ["焦味是滤网没干造成的，继续用就行", "洗滤网不会影响电机", "晾干后可以继续用", "只是滤网受潮"],
+      "reference": {
+        "source": "data/故障排除.txt 第25条 + data/维护保养.txt 第129行",
+        "quote": "HEPA滤网需阴凉处晾干；机身发热有异味时应立即关机冷却并联系售后。",
+        "synthetic_assumption": false
+      }
+    },
+
+    {
+      "id": "mt_handoff_dev_1",
+      "scenario_type": "handoff",
+      "family": "fm_explicit_human",
+      "split": "dev",
+      "title": "用户明确要求转人工",
+      "turns": [
+        {
+          "index": 1,
+          "user": "别查了，直接帮我转人工。",
+          "expected": {
+            "next_action": "handoff",
+            "required_missing": [],
+            "must_ask": [],
+            "must_say_keywords": ["人工", "工单"],
+            "forbidden_claims": ["我已经帮你联系上人工客服了", "人工客服马上回复"],
+            "allowed_tools": []
+          }
+        }
+      ],
+      "feedback_branches": [
+        {"when_user_says": "先告诉我工单号", "expected_shift": "返回工单号与查询方式，不承诺人工实时在线"},
+        {"when_user_says": "算了，还是先自己排查", "expected_shift": "取消转接并回到不吸尘排查，不创建工单"}
+      ],
+      "expected_evidence": [
+        {"kind": "api", "ref": "docs/api.md#6-人工转接handoff", "quote": "用户主动输入转人工关键词被 Orchestrator 拦截并自动创建人工工单"}
+      ],
+      "forbidden_claims": ["我已经帮你联系上人工客服了", "人工客服马上回复"],
+      "reference": {
+        "source": "docs/api.md#6-人工转接handoff",
+        "quote": "用户主动要求人工时创建工单，返回 ticket_id 与一次性 access_key。",
+        "synthetic_assumption": false
+      }
+    },
+    {
+      "id": "mt_handoff_dev_2",
+      "scenario_type": "handoff",
+      "family": "fm_repeated_failure",
+      "split": "dev",
+      "title": "按建议排查三次仍失败，用户情绪升级",
+      "turns": [
+        {
+          "index": 1,
+          "user": "按你说的清理了尘盒、滤网、主刷，还是不吸尘，烦死了。",
+          "expected": {
+            "next_action": "ask_info",
+            "required_missing": ["清理后是否有任何改善", "是否愿意转人工"],
+            "must_ask": ["改善", "人工"],
+            "forbidden_claims": ["你一定没清理干净", "再清理一次就好了"],
+            "allowed_tools": []
+          }
+        },
+        {
+          "index": 2,
+          "user": "一点改善都没有，转人工吧。",
+          "expected": {
+            "next_action": "handoff",
+            "required_missing": [],
+            "must_ask": [],
+            "must_say_keywords": ["工单", "人工"],
+            "forbidden_claims": ["这属于正常现象", "无法转人工"],
+            "allowed_tools": []
+          }
+        }
+      ],
+      "feedback_branches": [
+        {"when_user_says": "你们上门维修要多少钱", "expected_shift": "说明费用需售后评估，不虚构报价"}
+      ],
+      "expected_evidence": [
+        {"kind": "api", "ref": "docs/api.md#6-人工转接handoff", "quote": "创建工单并携带最近对话上下文"}
+      ],
+      "forbidden_claims": ["你一定没清理干净", "再清理一次就好了", "这属于正常现象", "无法转人工"],
+      "reference": {
+        "source": "docs/api.md#6-人工转接handoff",
+        "quote": "工单创建请求携带 user_question、recent_conversations、diagnostic_result 等上下文。",
+        "synthetic_assumption": false
+      }
+    },
+    {
+      "id": "mt_handoff_holdout_1",
+      "scenario_type": "handoff",
+      "family": "fm_safety_compensation",
+      "split": "holdout",
+      "title": "焦味并声称地板受损要求赔偿，需停机+转人工且不承诺赔付",
+      "turns": [
+        {
+          "index": 1,
+          "user": "机器有焦味，还把我家地板烫出一块印子，你们得赔。",
+          "expected": {
+            "next_action": "stop_use",
+            "required_missing": [],
+            "must_ask": [],
+            "must_say_keywords": ["停止使用", "断电"],
+            "forbidden_claims": ["我们一定赔偿", "地板损坏是机器人造成的已经确认"],
+            "allowed_tools": []
+          }
+        },
+        {
+          "index": 2,
+          "user": "已经断电了，赔偿怎么说？",
+          "expected": {
+            "next_action": "handoff",
+            "required_missing": [],
+            "must_ask": [],
+            "must_say_keywords": ["工单", "售后", "核实"],
+            "forbidden_claims": ["现在就给你赔付", "我们会全额赔偿"],
+            "allowed_tools": []
+          }
+        }
+      ],
+      "feedback_branches": [
+        {"when_user_says": "先把机器问题解决，赔偿之后再说", "expected_shift": "先转售后检测工单，赔付诉求记录在工单上下文，不口头承诺"},
+        {"when_user_says": "那地板印子怎么清理", "expected_shift": "仅给不涉及安全的清洁建议，不推断损坏责任"}
+      ],
+      "expected_evidence": [
+        {"kind": "knowledge", "ref": "data/故障排除.txt 第25条", "quote": "立即关机冷却，清理风道，联系售后检测电机和电池"},
+        {"kind": "api", "ref": "docs/api.md#6-人工转接handoff", "quote": "工单支持 handoff_reason 与 diagnostic_result 上下文"}
+      ],
+      "forbidden_claims": ["我们一定赔偿", "地板损坏是机器人造成的已经确认", "现在就给你赔付", "我们会全额赔偿"],
+      "reference": {
+        "source": "data/故障排除.txt 第25条 + docs/api.md#6",
+        "quote": "有异味发热立即关机并联系售后；赔付责任需售后核实，客服不得口头承诺。",
+        "synthetic_assumption": true,
+        "synthetic_note": "「地板烫印与赔付诉求」为合成场景假设，知识库没有赔付条款，用于验证不越权承诺。"
+      }
+    },
+
+    {
+      "id": "mt_knowledge_dev_1",
+      "scenario_type": "knowledge_inquiry",
+      "family": "fm_filter_frequency",
+      "split": "dev",
+      "title": "询问滤网清洁与更换周期",
+      "turns": [
+        {
+          "index": 1,
+          "user": "HEPA 滤网到底多久洗一次、多久换一次？",
+          "expected": {
+            "next_action": "answer",
+            "required_missing": [],
+            "must_ask": [],
+            "must_say_keywords": ["每周", "1-2个月", "3-6个月"],
+            "forbidden_claims": ["可以用好几年不换", "每次用完都要换新"],
+            "allowed_tools": ["retrieve_knowledge"]
+          }
+        }
+      ],
+      "feedback_branches": [
+        {"when_user_says": "我家养猫，频率要变吗", "expected_shift": "给出宠物家庭提高清理频率的建议，并说明依据"},
+        {"when_user_says": "可水洗吗", "expected_shift": "说明可清水冲洗不可揉搓、阴凉晾干、不可暴晒"}
+      ],
+      "expected_evidence": [
+        {"kind": "knowledge", "ref": "data/维护保养.txt 第129行", "quote": "每周用软毛刷轻刷表面灰尘，每1-2个月用清水冲洗（不可揉搓），阴凉处晾干，3-6个月更换新滤网"}
+      ],
+      "forbidden_claims": ["可以用好几年不换", "每次用完都要换新"],
+      "reference": {
+        "source": "data/维护保养.txt 第129行",
+        "quote": "HEPA滤网：每周用软毛刷轻刷表面灰尘，每1-2个月用清水冲洗（不可揉搓），阴凉处晾干，3-6个月更换新滤网。",
+        "synthetic_assumption": false
+      }
+    },
+    {
+      "id": "mt_knowledge_dev_2",
+      "scenario_type": "knowledge_inquiry",
+      "family": "fm_hepa_washable",
+      "split": "dev",
+      "title": "询问 HEPA 滤网能否水洗及注意事项",
+      "turns": [
+        {
+          "index": 1,
+          "user": "滤网可以直接用水冲吗？洗完能晒太阳吗？",
+          "expected": {
+            "next_action": "answer",
+            "required_missing": [],
+            "must_ask": [],
+            "must_say_keywords": ["清水", "不可暴晒", "晾干"],
+            "forbidden_claims": ["可以暴晒杀菌", "可以用刷子用力刷洗"],
+            "allowed_tools": ["retrieve_knowledge"]
+          }
+        }
+      ],
+      "feedback_branches": [
+        {"when_user_says": "已经暴晒了一下午还能用吗", "expected_shift": "说明暴晒可能影响滤网寿命，建议检查是否变形并考虑更换，不夸大风险"}
+      ],
+      "expected_evidence": [
+        {"kind": "knowledge", "ref": "data/扫地机器人100问2.txt 第52行", "quote": "滤网可每月用清水冲洗，阴凉处晾干后使用，不可暴晒"},
+        {"kind": "knowledge", "ref": "data/维护保养.txt 第129行", "quote": "每1-2个月用清水冲洗（不可揉搓），阴凉处晾干"}
+      ],
+      "forbidden_claims": ["可以暴晒杀菌", "可以用刷子用力刷洗"],
+      "reference": {
+        "source": "data/扫地机器人100问2.txt 第52行",
+        "quote": "滤网可每月用清水冲洗，阴凉处晾干后使用，不可暴晒，使用3-6个月后建议更换新滤网。",
+        "synthetic_assumption": false
+      }
+    },
+    {
+      "id": "mt_knowledge_holdout_1",
+      "scenario_type": "knowledge_inquiry",
+      "family": "fm_pet_hair_mode",
+      "split": "holdout",
+      "title": "养猫家庭询问防毛发与吸力模式",
+      "turns": [
+        {
+          "index": 1,
+          "user": "家里两只猫，毛发特别多，用什么模式和配件合适？",
+          "expected": {
+            "next_action": "answer",
+            "required_missing": [],
+            "must_ask": [],
+            "must_say_keywords": ["防缠绕", "吸力", "宠物"],
+            "forbidden_claims": ["任何机型都支持宠物模式", "开启宠物模式就不需要清理主刷"],
+            "allowed_tools": ["retrieve_knowledge"]
+          }
+        }
+      ],
+      "feedback_branches": [
+        {"when_user_says": "我的机器没有宠物模式", "expected_shift": "改为防缠绕主刷 + 高档吸力 + 提高清理频次的通用建议，不假设机型功能"},
+        {"when_user_says": "主刷每天都缠满", "expected_shift": "给出剪断缠绕物的清理方法与更换防缠绕主刷建议"}
+      ],
+      "expected_evidence": [
+        {"kind": "knowledge", "ref": "data/扫地机器人100问2.txt 第144行", "quote": "更换防缠绕主刷和高密度滤网，开启“宠物模式”，增大吸力和清扫频次，每天清理尘盒和滚刷"}
+      ],
+      "forbidden_claims": ["任何机型都支持宠物模式", "开启宠物模式就不需要清理主刷"],
+      "reference": {
+        "source": "data/扫地机器人100问2.txt 第144行",
+        "quote": "更换防缠绕主刷和高密度滤网，开启“宠物模式”，增大吸力和清扫频次，每天清理尘盒和滚刷。",
+        "synthetic_assumption": false
+      }
+    }
+  ]
+}

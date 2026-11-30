@@ -98,13 +98,33 @@ class McpToolClient:
             raise McpServerStartupError("MCP 连接失败") from e
 
     async def _call_async(self, tool_name: str, arguments: dict) -> str:
+        """连接→握手→调用→关闭整体受同一超时约束。
+
+        超时后取消子任务：stdio 客户端拆卸阶段可能抛出 anyio 的 ExceptionGroup
+        （管道已断），这类取消期噪声必须吞掉并保持 `McpTimeoutError` 语义，
+        不能被误分类成「Server 启动失败」。
+        """
+        task = asyncio.create_task(self._call_session(tool_name, arguments))
+        _done, pending = await asyncio.wait({task}, timeout=self.timeout_seconds)
+        if task not in pending:
+            return await task  # 正常完成或会话自身的错误（原样上抛）
+        task.cancel()
         try:
-            return await asyncio.wait_for(
-                self._call_session(tool_name, arguments),
-                timeout=self.timeout_seconds,
-            )
-        except TimeoutError as e:
-            raise McpTimeoutError("MCP 调用超时") from e
+            await asyncio.wait_for(task, timeout=self._cancel_grace_seconds())
+        except (asyncio.CancelledError, TimeoutError):
+            pass
+        except Exception as e:  # noqa: BLE001 - 取消期拆卸噪声，统一按超时处理
+            logger.info({
+                "event": "mcp_client_timeout_teardown_ignored",
+                "tool": tool_name,
+                **safe_exception_fields(e),
+            })
+        raise McpTimeoutError("MCP 调用超时")
+
+    @staticmethod
+    def _cancel_grace_seconds() -> float:
+        """取消后等待子进程/管道收尾的宽限（不占用业务超时）。"""
+        return 2.0
 
     async def _call_session(self, tool_name: str, arguments: dict) -> str:
         params = StdioServerParameters(command=sys.executable, args=[self.server_path])

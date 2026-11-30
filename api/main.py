@@ -52,6 +52,9 @@ async def lifespan(app: FastAPI):
         raise
     container = AppContainer()
     app.state.container = container
+    # 知识库低频轮询：默认关闭（kb_sync.poll.enabled=false）。
+    # 开启后只启动一个轻量签名线程，不加载模型/向量库；首次构建才懒加载 Embedding。
+    container.start_background_sync()
     try:
         yield
     finally:

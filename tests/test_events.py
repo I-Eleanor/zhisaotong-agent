@@ -97,7 +97,10 @@ def test_valid_event_types():
     assert "handoff_human_service" in VALID_EVENT_TYPES
     # session：SSE 首个事件，携带 conversation_id / user_id
     assert "session" in VALID_EVENT_TYPES
-    assert len(VALID_EVENT_TYPES) == 15
+    # 多轮诊断：追问与证据事件
+    assert "question" in VALID_EVENT_TYPES
+    assert "evidence" in VALID_EVENT_TYPES
+    assert len(VALID_EVENT_TYPES) == 17
 
 
 def test_event_to_text_session_renders_conversation_id():

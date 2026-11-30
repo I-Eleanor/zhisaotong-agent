@@ -22,8 +22,19 @@ class HandoffTicketService:
         retrieval_sources: Any = None,
         diagnostic_result: str = "",
         handoff_reason: str = "user_request",
+        diagnosis_id: str | None = None,
+        diagnosis_version: int | None = None,
+        evidence_summary: Any = None,
+        pending_question: Any = None,
+        client_message_id: str | None = None,
+        user_id: str = "",
     ) -> tuple[dict, str] | None:
-        """创建工单；HANDOFF_DB_PATH 未配置时返回 None（表示工单不可用）。"""
+        """创建工单；HANDOFF_DB_PATH 未配置时返回 None（表示工单不可用）。
+
+        诊断关联字段（diagnosis_id/version、evidence_summary、pending_question、
+        client_message_id）原样透传给存储层，用于工单携带排查摘要与幂等重试；
+        user_id 为演示身份标识，参与工单归属与幂等作用域（非认证凭证）。
+        """
         import os
 
         if not os.getenv("HANDOFF_DB_PATH", "").strip():
@@ -33,12 +44,18 @@ class HandoffTicketService:
         store = HandoffStore()
         return store.create(
             user_question=user_question,
+            user_id=user_id,
             conversation_id=conversation_id,
             recent_conversations=recent_conversations,
             conversation_summary=conversation_summary,
             retrieval_sources=retrieval_sources,
             diagnostic_result=diagnostic_result,
             handoff_reason=handoff_reason,
+            diagnosis_id=diagnosis_id,
+            diagnosis_version=diagnosis_version,
+            evidence_summary=evidence_summary,
+            pending_question=pending_question,
+            client_message_id=client_message_id,
         )
 
     def get_active_by_conversation(self, conversation_id: str | None) -> dict | None:

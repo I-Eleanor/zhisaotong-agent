@@ -151,6 +151,8 @@ class RagSummarizeService:
             sources.append({
                 "document": doc.metadata.get("source_file", "未知来源"),
                 "chunk_id": doc.metadata.get("chunk_index", -1),
+                # 命中的索引代号：同一次查询内所有来源同代；旧集合兜底时为 None
+                "generation": doc.metadata.get("generation"),
                 "score": round(_parse_relevance_score(doc.metadata.get("relevance_score")), 4),
                 "rerank_score": _parse_optional_display_score(doc.metadata.get("rerank_score")),
             })

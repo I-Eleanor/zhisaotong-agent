@@ -1,6 +1,8 @@
 """诊断 Agent 对外服务（DiagnosticAgent）。
 
-事件类型（与 agent/events.py 协议保持兼容）：plan / step / replan / report / error / done。
+事件类型（与 agent/events.py 协议保持兼容）：
+plan / step / replan / question / evidence / report / error / done。
+question 表示信息不足、本轮暂停（由 API 层持久化为 waiting_user，可恢复）。
 """
 import threading
 from collections.abc import Iterator
@@ -20,18 +22,31 @@ class DiagnosticAgent:
     def __init__(self, parser: LlmParser | None = None, tool_router: ToolRouter | None = None, model=None):
         self.graph = build_diagnostic_graph(parser=parser, tool_router=tool_router, model=model)
 
-    def run(self, user_query: str, history: list[dict] | None = None) -> Iterator[AgentEvent]:
-        """流式执行诊断流程，逐个产出 plan/step/replan/report 事件，最后必发 done。
+    def run(
+        self,
+        user_query: str,
+        history: list[dict] | None = None,
+        prior_state: dict | None = None,
+        answers: list[dict] | None = None,
+        sink: dict | None = None,
+    ) -> Iterator[AgentEvent]:
+        """流式执行诊断流程，逐个产出事件，最后必发 done。
 
-        history：同一会话的此前对话消息（[{role, content}]），作为规划与
+        history：同一会话此前的对话消息（[{role, content}]），作为规划与
         报告生成的上下文（设备数据仍由工具实时查询）。
+        prior_state：该诊断已持久化的状态（恢复场景）；answers：用户补充的信息。
+        sink：可选可变字典；每轮快照更新一次，调用方在流结束后读取最终状态
+        （暂停时含 pending_question / pending_steps，完成时含 final_report）。
         """
         from agent.diagnostic.nodes import initial_state
 
-        initial = initial_state(user_query, history)
+        initial = initial_state(user_query, history, prior=prior_state, answers=answers)
         seen = 0
         try:
             for snapshot in self.graph.stream(initial, stream_mode="values"):
+                if sink is not None:
+                    sink.clear()
+                    sink.update(snapshot)
                 evs = snapshot.get("events", []) or []
                 yield from evs[seen:]
                 seen = len(evs)

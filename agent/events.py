@@ -14,6 +14,8 @@
     step        诊断 Agent 完成一个排查步骤
     replan      诊断 Agent 重规划决策
     report      诊断 Agent 产出最终诊断报告
+    question    诊断 Agent 信息不足，向用户追问（本轮暂停，可恢复）
+    evidence    单条工具/知识证据摘要（available=false 表示工具失败/不可用）
     error       执行过程中发生异常
     done        本次执行结束
     handoff_suggested  建议转人工（用户显式请求等触发）
@@ -40,6 +42,8 @@ EVENT_TYPE_PLAN: str = "plan"
 EVENT_TYPE_STEP: str = "step"
 EVENT_TYPE_REPLAN: str = "replan"
 EVENT_TYPE_REPORT: str = "report"
+EVENT_TYPE_QUESTION: str = "question"
+EVENT_TYPE_EVIDENCE: str = "evidence"
 EVENT_TYPE_ERROR: str = "error"
 EVENT_TYPE_DONE: str = "done"
 EVENT_TYPE_HANDOFF_SUGGESTED: str = "handoff_suggested"
@@ -50,6 +54,7 @@ VALID_EVENT_TYPES: frozenset[str] = frozenset({
     EVENT_TYPE_SESSION, EVENT_TYPE_ROUTE, EVENT_TYPE_THINKING, EVENT_TYPE_MESSAGE,
     EVENT_TYPE_TOOL_START, EVENT_TYPE_TOOL_END,
     EVENT_TYPE_PLAN, EVENT_TYPE_STEP, EVENT_TYPE_REPLAN, EVENT_TYPE_REPORT,
+    EVENT_TYPE_QUESTION, EVENT_TYPE_EVIDENCE,
     EVENT_TYPE_ERROR, EVENT_TYPE_DONE,
     EVENT_TYPE_HANDOFF_SUGGESTED, EVENT_TYPE_HANDOFF_CREATED, EVENT_TYPE_HANDOFF_HUMAN_SERVICE,
 })
@@ -65,7 +70,7 @@ VALID_EVENT_TYPES: frozenset[str] = frozenset({
 # 走业务队列即可保证首达且不可能被丢弃（队列满只可能发生在大量事件之后）。
 NON_DROPPABLE_EVENT_TYPES: frozenset[str] = frozenset({
     EVENT_TYPE_HANDOFF_SUGGESTED, EVENT_TYPE_HANDOFF_CREATED, EVENT_TYPE_HANDOFF_HUMAN_SERVICE,
-    EVENT_TYPE_ERROR, EVENT_TYPE_DONE,
+    EVENT_TYPE_QUESTION, EVENT_TYPE_REPORT, EVENT_TYPE_ERROR, EVENT_TYPE_DONE,
 })
 
 
@@ -104,6 +109,12 @@ def event_to_text(event: AgentEvent) -> str:
 
     if event_type == EVENT_TYPE_REPLAN:
         return f"[重规划] {content}\n"
+
+    if event_type == EVENT_TYPE_QUESTION:
+        return f"[需要补充信息] {content}\n"
+
+    if event_type == EVENT_TYPE_EVIDENCE:
+        return ""
 
     if event_type == EVENT_TYPE_TOOL_START:
         return f"[调用工具] {data.get('tool', '')}\n"

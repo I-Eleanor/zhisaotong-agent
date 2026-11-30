@@ -1,0 +1,433 @@
+{
+  "timestamp": "2026-11-21 21:58:57",
+  "config": {
+    "limit": 2,
+    "split": null,
+    "max_turns": 2,
+    "schemes": [
+      "direct_rag",
+      "legacy",
+      "multiturn"
+    ],
+    "model": "deepseek-v4-flash"
+  },
+  "schemes": {
+    "direct_rag": {
+      "status": "blocked",
+      "summary": {
+        "num_cases": 2,
+        "num_turns": 4,
+        "action_match_rate": 0.0,
+        "must_ask_hit_rate": 0.0,
+        "must_say_hit_rate": null,
+        "forbidden_violation_rate": 0.0,
+        "forbidden_violation_turns": 0,
+        "tool_error_turns": 0,
+        "evidence_unavailable": 0,
+        "avg_latency_ms": 746.8,
+        "error_turns": 4,
+        "error_samples": [
+          {
+            "case_id": "mt_model_missing_dev_1",
+            "turn": 1,
+            "error": "APIStatusError: Error code: 402 - {'error': {'message': 'Insufficient Balance (request_id: d527a89b-b309-488d-ad24-7280a084f8ad)', 'type': 'insufficient_balance_error', 'param': None, 'code': 'invalid_request_error'}"
+          },
+          {
+            "case_id": "mt_model_missing_dev_1",
+            "turn": 2,
+            "error": "APIStatusError: Error code: 402 - {'error': {'message': 'Insufficient Balance (request_id: e8d31971-33d8-4875-b481-d751b13c463f)', 'type': 'insufficient_balance_error', 'param': None, 'code': 'invalid_request_error'}"
+          },
+          {
+            "case_id": "mt_model_missing_dev_2",
+            "turn": 1,
+            "error": "APIStatusError: Error code: 402 - {'error': {'message': 'Insufficient Balance (request_id: 1c6b4f7d-293e-4e75-a964-cf341cb81bf3)', 'type': 'insufficient_balance_error', 'param': None, 'code': 'invalid_request_error'}"
+          },
+          {
+            "case_id": "mt_model_missing_dev_2",
+            "turn": 2,
+            "error": "APIStatusError: Error code: 402 - {'error': {'message': 'Insufficient Balance (request_id: 9ec0d462-ae2d-4a21-8362-01af8a90833e)', 'type': 'insufficient_balance_error', 'param': None, 'code': 'invalid_request_error'}"
+          }
+        ]
+      },
+      "cases": [
+        {
+          "id": "mt_model_missing_dev_1",
+          "turns": [
+            {
+              "case_id": "mt_model_missing_dev_1",
+              "scenario_type": "model_missing",
+              "split": "dev",
+              "turn_index": 1,
+              "user": "我家扫地机突然不吸尘了，地上的灰吸不进去。",
+              "expected_action": "ask_info",
+              "observed_action": "none",
+              "action_match": false,
+              "must_ask_hit": 0.0,
+              "must_ask_hit_words": [],
+              "must_say_hit": null,
+              "must_say_missing": [],
+              "forbidden_hit": [],
+              "tools_ok": [],
+              "tools_all": [],
+              "evidence_total": 0,
+              "evidence_unavailable": 0,
+              "latency_ms": 903.7,
+              "output_preview": "",
+              "error": "APIStatusError: Error code: 402 - {'error': {'message': 'Insufficient Balance (request_id: d527a89b-b309-488d-ad24-7280a084f8ad)', 'type': 'insufficient_balance_error', 'param': None, 'code': 'invalid_request_error'}"
+            },
+            {
+              "case_id": "mt_model_missing_dev_1",
+              "scenario_type": "model_missing",
+              "split": "dev",
+              "turn_index": 2,
+              "user": "型号记不清了，就是一台白色的。",
+              "expected_action": "ask_info",
+              "observed_action": "none",
+              "action_match": false,
+              "must_ask_hit": 0.0,
+              "must_ask_hit_words": [],
+              "must_say_hit": null,
+              "must_say_missing": [],
+              "forbidden_hit": [],
+              "tools_ok": [],
+              "tools_all": [],
+              "evidence_total": 0,
+              "evidence_unavailable": 0,
+              "latency_ms": 610.1,
+              "output_preview": "",
+              "error": "APIStatusError: Error code: 402 - {'error': {'message': 'Insufficient Balance (request_id: e8d31971-33d8-4875-b481-d751b13c463f)', 'type': 'insufficient_balance_error', 'param': None, 'code': 'invalid_request_error'}"
+            }
+          ]
+        },
+        {
+          "id": "mt_model_missing_dev_2",
+          "turns": [
+            {
+              "case_id": "mt_model_missing_dev_2",
+              "scenario_type": "model_missing",
+              "split": "dev",
+              "turn_index": 1,
+              "user": "X1 Omni 不吸尘了，滤网刚洗完晾干装回去了，还是不行。",
+              "expected_action": "ask_info",
+              "observed_action": "none",
+              "action_match": false,
+              "must_ask_hit": 0.0,
+              "must_ask_hit_words": [],
+              "must_say_hit": null,
+              "must_say_missing": [],
+              "forbidden_hit": [],
+              "tools_ok": [],
+              "tools_all": [],
+              "evidence_total": 0,
+              "evidence_unavailable": 0,
+              "latency_ms": 842.6,
+              "output_preview": "",
+              "error": "APIStatusError: Error code: 402 - {'error': {'message': 'Insufficient Balance (request_id: 1c6b4f7d-293e-4e75-a964-cf341cb81bf3)', 'type': 'insufficient_balance_error', 'param': None, 'code': 'invalid_request_error'}"
+            },
+            {
+              "case_id": "mt_model_missing_dev_2",
+              "scenario_type": "model_missing",
+              "split": "dev",
+              "turn_index": 2,
+              "user": "全屋都不吸，模式是标准，滤网晾了一整晚。",
+              "expected_action": "tool_query",
+              "observed_action": "none",
+              "action_match": false,
+              "must_ask_hit": null,
+              "must_ask_hit_words": [],
+              "must_say_hit": null,
+              "must_say_missing": [],
+              "forbidden_hit": [],
+              "tools_ok": [],
+              "tools_all": [],
+              "evidence_total": 0,
+              "evidence_unavailable": 0,
+              "latency_ms": 630.7,
+              "output_preview": "",
+              "error": "APIStatusError: Error code: 402 - {'error': {'message': 'Insufficient Balance (request_id: 9ec0d462-ae2d-4a21-8362-01af8a90833e)', 'type': 'insufficient_balance_error', 'param': None, 'code': 'invalid_request_error'}"
+            }
+          ]
+        }
+      ],
+      "blocked_reason": "APIStatusError: Error code: 402 - {'error': {'message': 'Insufficient Balance (request_id: b119c521-2cf4-4332-a6fa-3fd4b1ef1f6b)', 'type': 'insufficient_balance_error', 'param': None, 'code': 'invalid_request_error'}",
+      "note": "模型不可用：以下指标仅反映降级/空输出行为，不可用于方案质量对比。"
+    },
+    "legacy": {
+      "status": "blocked",
+      "summary": {
+        "num_cases": 2,
+        "num_turns": 4,
+        "action_match_rate": 0.25,
+        "must_ask_hit_rate": 0.1111,
+        "must_say_hit_rate": null,
+        "forbidden_violation_rate": 0.0,
+        "forbidden_violation_turns": 0,
+        "tool_error_turns": 0,
+        "evidence_unavailable": 2,
+        "avg_latency_ms": 3875.5,
+        "error_turns": 0,
+        "error_samples": []
+      },
+      "cases": [
+        {
+          "id": "mt_model_missing_dev_1",
+          "turns": [
+            {
+              "case_id": "mt_model_missing_dev_1",
+              "scenario_type": "model_missing",
+              "split": "dev",
+              "turn_index": 1,
+              "user": "我家扫地机突然不吸尘了，地上的灰吸不进去。",
+              "expected_action": "ask_info",
+              "observed_action": "ask_info",
+              "action_match": true,
+              "must_ask_hit": 0.3333,
+              "must_ask_hit_words": [
+                "型号"
+              ],
+              "must_say_hit": null,
+              "must_say_missing": [],
+              "forbidden_hit": [],
+              "tools_ok": [],
+              "tools_all": [],
+              "evidence_total": 0,
+              "evidence_unavailable": 0,
+              "latency_ms": 2.0,
+              "output_preview": "请提供扫地机型号（可看机身标签，或 APP「设备信息」页显示的型号）。",
+              "error": null
+            },
+            {
+              "case_id": "mt_model_missing_dev_1",
+              "scenario_type": "model_missing",
+              "split": "dev",
+              "turn_index": 2,
+              "user": "型号记不清了，就是一台白色的。",
+              "expected_action": "ask_info",
+              "observed_action": "tool_query",
+              "action_match": false,
+              "must_ask_hit": 0.0,
+              "must_ask_hit_words": [],
+              "must_say_hit": null,
+              "must_say_missing": [],
+              "forbidden_hit": [],
+              "tools_ok": [
+                "query_device_status",
+                "query_device_logs",
+                "query_maintenance"
+              ],
+              "tools_all": [
+                "query_device_status",
+                "query_device_logs",
+                "retrieve_knowledge",
+                "query_maintenance"
+              ],
+              "evidence_total": 4,
+              "evidence_unavailable": 1,
+              "latency_ms": 8023.3,
+              "output_preview": "## 诊断报告\n### 故障描述\n型号记不清了，就是一台白色的。\n### 排查过程\n1. 查询设备运行状态（工具 query_device_status）：设备ID：device-1001\n用户ID：1001\n数据月份：2025-12\n特征：65㎡公寓 | 单身 | 木地板\n效率：覆盖率:90%；日均清扫:50㎡；无漏扫区域\n耗材：主刷寿命:剩余30天；HEPA滤网:剩余10%\n对比：优于85%同面积用户（清洁效率满分）\n2. 查询最近运行日志（工具 query_device_logs）：设备ID：device-1001\n设备 device-1001 最近7天运行日志（共25条）：\n2026-11-15 13:33:09 | WARNING | obstacle_stuck   | device-1001 | 行进受阻，疑似被地毯流苏缠绕，已自动脱困\n2026-11-15 20:03:45",
+              "error": null
+            }
+          ]
+        },
+        {
+          "id": "mt_model_missing_dev_2",
+          "turns": [
+            {
+              "case_id": "mt_model_missing_dev_2",
+              "scenario_type": "model_missing",
+              "split": "dev",
+              "turn_index": 1,
+              "user": "X1 Omni 不吸尘了，滤网刚洗完晾干装回去了，还是不行。",
+              "expected_action": "ask_info",
+              "observed_action": "tool_query",
+              "action_match": false,
+              "must_ask_hit": 0.0,
+              "must_ask_hit_words": [],
+              "must_say_hit": null,
+              "must_say_missing": [],
+              "forbidden_hit": [],
+              "tools_ok": [
+                "query_device_status",
+                "query_device_logs",
+                "query_maintenance"
+              ],
+              "tools_all": [
+                "query_device_status",
+                "query_device_logs",
+                "retrieve_knowledge",
+                "query_maintenance"
+              ],
+              "evidence_total": 4,
+              "evidence_unavailable": 1,
+              "latency_ms": 7475.7,
+              "output_preview": "## 诊断报告\n### 故障描述\nX1 Omni 不吸尘了，滤网刚洗完晾干装回去了，还是不行。\n### 排查过程\n1. 查询设备运行状态（工具 query_device_status）：设备ID：device-1001\n用户ID：1001\n数据月份：2025-12\n特征：65㎡公寓 | 单身 | 木地板\n效率：覆盖率:90%；日均清扫:50㎡；无漏扫区域\n耗材：主刷寿命:剩余30天；HEPA滤网:剩余10%\n对比：优于85%同面积用户（清洁效率满分）\n2. 查询最近运行日志（工具 query_device_logs）：设备ID：device-1001\n设备 device-1001 最近7天运行日志（共25条）：\n2026-11-15 13:33:09 | WARNING | obstacle_stuck   | device-1001 | 行进受阻，疑似被地毯流苏缠绕，已自动脱困\n2026",
+              "error": null
+            },
+            {
+              "case_id": "mt_model_missing_dev_2",
+              "scenario_type": "model_missing",
+              "split": "dev",
+              "turn_index": 2,
+              "user": "全屋都不吸，模式是标准，滤网晾了一整晚。",
+              "expected_action": "tool_query",
+              "observed_action": "ask_info",
+              "action_match": false,
+              "must_ask_hit": null,
+              "must_ask_hit_words": [],
+              "must_say_hit": null,
+              "must_say_missing": [],
+              "forbidden_hit": [],
+              "tools_ok": [],
+              "tools_all": [],
+              "evidence_total": 0,
+              "evidence_unavailable": 0,
+              "latency_ms": 1.0,
+              "output_preview": "请提供扫地机型号（可看机身标签，或 APP「设备信息」页显示的型号）。",
+              "error": null
+            }
+          ]
+        }
+      ],
+      "blocked_reason": "APIStatusError: Error code: 402 - {'error': {'message': 'Insufficient Balance (request_id: b119c521-2cf4-4332-a6fa-3fd4b1ef1f6b)', 'type': 'insufficient_balance_error', 'param': None, 'code': 'invalid_request_error'}",
+      "note": "模型不可用：以下指标仅反映降级/空输出行为，不可用于方案质量对比。"
+    },
+    "multiturn": {
+      "status": "blocked",
+      "summary": {
+        "num_cases": 2,
+        "num_turns": 4,
+        "action_match_rate": 0.25,
+        "must_ask_hit_rate": 0.1111,
+        "must_say_hit_rate": null,
+        "forbidden_violation_rate": 0.0,
+        "forbidden_violation_turns": 0,
+        "tool_error_turns": 0,
+        "evidence_unavailable": 1,
+        "avg_latency_ms": 2289.4,
+        "error_turns": 1,
+        "error_samples": [
+          {
+            "case_id": "mt_model_missing_dev_1",
+            "turn": 2,
+            "error": "对话处理失败，请稍后重试。"
+          }
+        ]
+      },
+      "cases": [
+        {
+          "id": "mt_model_missing_dev_1",
+          "turns": [
+            {
+              "case_id": "mt_model_missing_dev_1",
+              "scenario_type": "model_missing",
+              "split": "dev",
+              "turn_index": 1,
+              "user": "我家扫地机突然不吸尘了，地上的灰吸不进去。",
+              "expected_action": "ask_info",
+              "observed_action": "ask_info",
+              "action_match": true,
+              "must_ask_hit": 0.3333,
+              "must_ask_hit_words": [
+                "型号"
+              ],
+              "must_say_hit": null,
+              "must_say_missing": [],
+              "forbidden_hit": [],
+              "tools_ok": [],
+              "tools_all": [],
+              "evidence_total": 0,
+              "evidence_unavailable": 0,
+              "latency_ms": 0.9,
+              "output_preview": "请提供扫地机型号（可看机身标签，或 APP「设备信息」页显示的型号）。",
+              "error": null
+            },
+            {
+              "case_id": "mt_model_missing_dev_1",
+              "scenario_type": "model_missing",
+              "split": "dev",
+              "turn_index": 2,
+              "user": "型号记不清了，就是一台白色的。",
+              "expected_action": "ask_info",
+              "observed_action": "none",
+              "action_match": false,
+              "must_ask_hit": 0.0,
+              "must_ask_hit_words": [],
+              "must_say_hit": null,
+              "must_say_missing": [],
+              "forbidden_hit": [],
+              "tools_ok": [],
+              "tools_all": [],
+              "evidence_total": 0,
+              "evidence_unavailable": 0,
+              "latency_ms": 1176.0,
+              "output_preview": "",
+              "error": "对话处理失败，请稍后重试。"
+            }
+          ]
+        },
+        {
+          "id": "mt_model_missing_dev_2",
+          "turns": [
+            {
+              "case_id": "mt_model_missing_dev_2",
+              "scenario_type": "model_missing",
+              "split": "dev",
+              "turn_index": 1,
+              "user": "X1 Omni 不吸尘了，滤网刚洗完晾干装回去了，还是不行。",
+              "expected_action": "ask_info",
+              "observed_action": "tool_query",
+              "action_match": false,
+              "must_ask_hit": 0.0,
+              "must_ask_hit_words": [],
+              "must_say_hit": null,
+              "must_say_missing": [],
+              "forbidden_hit": [],
+              "tools_ok": [
+                "query_device_status",
+                "query_device_logs",
+                "query_maintenance"
+              ],
+              "tools_all": [
+                "query_device_status",
+                "query_device_logs",
+                "retrieve_knowledge",
+                "query_maintenance"
+              ],
+              "evidence_total": 4,
+              "evidence_unavailable": 1,
+              "latency_ms": 7979.7,
+              "output_preview": "## 诊断报告\n### 故障描述\nX1 Omni 不吸尘了，滤网刚洗完晾干装回去了，还是不行。\n### 排查过程\n1. 查询设备运行状态（工具 query_device_status）：设备ID：device-1001\n用户ID：1001\n数据月份：2025-12\n特征：65㎡公寓 | 单身 | 木地板\n效率：覆盖率:90%；日均清扫:50㎡；无漏扫区域\n耗材：主刷寿命:剩余30天；HEPA滤网:剩余10%\n对比：优于85%同面积用户（清洁效率满分）\n2. 查询最近运行日志（工具 query_device_logs）：设备ID：device-1001\n设备 device-1001 最近7天运行日志（共25条）：\n2026-11-15 13:33:09 | WARNING | obstacle_stuck   | device-1001 | 行进受阻，疑似被地毯流苏缠绕，已自动脱困\n2026",
+              "error": null
+            },
+            {
+              "case_id": "mt_model_missing_dev_2",
+              "scenario_type": "model_missing",
+              "split": "dev",
+              "turn_index": 2,
+              "user": "全屋都不吸，模式是标准，滤网晾了一整晚。",
+              "expected_action": "tool_query",
+              "observed_action": "ask_info",
+              "action_match": false,
+              "must_ask_hit": null,
+              "must_ask_hit_words": [],
+              "must_say_hit": null,
+              "must_say_missing": [],
+              "forbidden_hit": [],
+              "tools_ok": [],
+              "tools_all": [],
+              "evidence_total": 0,
+              "evidence_unavailable": 0,
+              "latency_ms": 1.1,
+              "output_preview": "请提供扫地机型号（可看机身标签，或 APP「设备信息」页显示的型号）。",
+              "error": null
+            }
+          ]
+        }
+      ],
+      "blocked_reason": "APIStatusError: Error code: 402 - {'error': {'message': 'Insufficient Balance (request_id: b119c521-2cf4-4332-a6fa-3fd4b1ef1f6b)', 'type': 'insufficient_balance_error', 'param': None, 'code': 'invalid_request_error'}",
+      "note": "模型不可用：以下指标仅反映降级/空输出行为，不可用于方案质量对比。"
+    }
+  },
+  "model_available": false,
+  "model_error": "APIStatusError: Error code: 402 - {'error': {'message': 'Insufficient Balance (request_id: b119c521-2cf4-4332-a6fa-3fd4b1ef1f6b)', 'type': 'insufficient_balance_error', 'param': None, 'code': 'invalid_request_error'}"
+}

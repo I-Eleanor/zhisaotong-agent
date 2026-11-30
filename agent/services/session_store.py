@@ -112,6 +112,59 @@ class ConversationSessionStore:
 
     # --------------------------------------------------------------- 读写消息
 
+    def restore(
+        self,
+        user_id: str,
+        conversation_id: str,
+        messages: list[dict] | None = None,
+    ) -> dict:
+        """按持久归属恢复指定会话（服务重启后内存丢失也不换新 ID）。
+
+        只应由「已完成持久归属校验」的调用方使用（如 SQLite 诊断记录）：
+        - 内存中已有该会话：校验归属后原样返回，绝不改绑到其他用户；
+        - 内存中没有：沿用原 conversation_id 重建，不生成新 ID，
+          因此既不会抢占他人会话，也不会让客户端丢失会话标识。
+        """
+        cid = (conversation_id or "").strip()
+        if not cid:
+            raise ValueError("conversation_id 不能为空")
+        seeded = [
+            {"role": m["role"], "content": m["content"]}
+            for m in (messages or [])
+            if isinstance(m, dict)
+            and m.get("role") in ("user", "assistant")
+            and isinstance(m.get("content"), str)
+            and m["content"].strip()
+        ][-self.max_messages:]
+        with self._lock:
+            existing = self._sessions.get(cid)
+            if existing is not None:
+                if existing.get("user_id") != user_id:
+                    logger.warning({
+                        "event": "session_restore_denied",
+                        "conversation_id": log_safe_text(cid),
+                        "user_id": log_safe_text(user_id),
+                        "error_code": error_codes.CONVERSATION_ACCESS_DENIED,
+                    })
+                    raise ConversationAccessDeniedError("会话归属校验失败")
+                return self.snapshot(existing)
+            now = _now_iso()
+            session = {
+                "conversation_id": cid,
+                "user_id": user_id,
+                "messages": seeded,
+                "created_at": now,
+                "updated_at": now,
+            }
+            self._sessions[cid] = session
+        logger.info({
+            "event": "session_restored_from_persistent",
+            "conversation_id": cid,
+            "user_id": log_safe_text(user_id),
+            "messages": len(seeded),
+        })
+        return self.snapshot(session)
+
     def append_message(self, conversation_id: str, role: str, content: str) -> None:
         """追加一条消息（user / assistant）；超出上限时丢弃最早的消息。
 

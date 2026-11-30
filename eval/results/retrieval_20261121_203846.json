@@ -1,0 +1,992 @@
+[
+  {
+    "label": "向量召回 + Reranker",
+    "top_k": 3,
+    "num_queries": 28,
+    "hit_rate_at_k": 0.6071,
+    "recall_at_k": 0.5714,
+    "mrr": 0.4762,
+    "latency": {
+      "avg_ms": 507.8,
+      "p95_ms": 526.2,
+      "min_ms": 451.5,
+      "max_ms": 931.8
+    },
+    "details": [
+      {
+        "id": "fact_001",
+        "question": "扫地机器人滤网多久更换一次？",
+        "expected_sources": [
+          "维护保养.txt"
+        ],
+        "retrieved_sources": [
+          "维护保养.txt",
+          "维护保养.txt",
+          "扫地机器人100问2.txt"
+        ],
+        "hit_at_k": true,
+        "first_relevant_rank": 1,
+        "latency_ms": 931.8,
+        "category": "事实查询",
+        "difficulty": "easy"
+      },
+      {
+        "id": "fact_002",
+        "question": "扫地机器人的电池一般能用多久？",
+        "expected_sources": [
+          "维护保养.txt"
+        ],
+        "retrieved_sources": [
+          "选购指南.txt",
+          "维护保养.txt",
+          "维护保养.txt"
+        ],
+        "hit_at_k": true,
+        "first_relevant_rank": 2,
+        "latency_ms": 504.6,
+        "category": "事实查询",
+        "difficulty": "easy"
+      },
+      {
+        "id": "fact_005",
+        "question": "机器人充电座周围需要保持多少距离无遮挡？",
+        "expected_sources": [
+          "故障排除.txt"
+        ],
+        "retrieved_sources": [
+          "扫地机器人100问2.txt",
+          "扫地机器人100问2.txt",
+          "维护保养.txt"
+        ],
+        "hit_at_k": false,
+        "first_relevant_rank": null,
+        "latency_ms": 504.7,
+        "category": "事实查询",
+        "difficulty": "easy"
+      },
+      {
+        "id": "step_001",
+        "question": "如何清理扫地机器人的主刷？",
+        "expected_sources": [
+          "维护保养.txt"
+        ],
+        "retrieved_sources": [
+          "扫地机器人100问2.txt",
+          "扫地机器人100问2.txt",
+          "扫拖一体机器人100问.txt"
+        ],
+        "hit_at_k": false,
+        "first_relevant_rank": null,
+        "latency_ms": 510.7,
+        "category": "操作步骤",
+        "difficulty": "medium"
+      },
+      {
+        "id": "step_002",
+        "question": "拖地完成后如何保养拖布和水箱？",
+        "expected_sources": [
+          "维护保养.txt"
+        ],
+        "retrieved_sources": [
+          "选购指南.txt",
+          "扫拖一体机器人100问.txt",
+          "扫拖一体机器人100问.txt"
+        ],
+        "hit_at_k": false,
+        "first_relevant_rank": null,
+        "latency_ms": 484.6,
+        "category": "操作步骤",
+        "difficulty": "medium"
+      },
+      {
+        "id": "step_005",
+        "question": "机器人无法连接WiFi时应该怎么排查？",
+        "expected_sources": [
+          "故障排除.txt"
+        ],
+        "retrieved_sources": [
+          "故障排除.txt",
+          "故障排除.txt",
+          "故障排除.txt"
+        ],
+        "hit_at_k": true,
+        "first_relevant_rank": 1,
+        "latency_ms": 484.4,
+        "category": "操作步骤",
+        "difficulty": "medium"
+      },
+      {
+        "id": "fault_001",
+        "question": "扫地机器人无法回充应该检查什么？",
+        "expected_sources": [
+          "故障排除.txt"
+        ],
+        "retrieved_sources": [
+          "故障排除.txt",
+          "故障排除.txt",
+          "故障排除.txt"
+        ],
+        "hit_at_k": true,
+        "first_relevant_rank": 1,
+        "latency_ms": 464.1,
+        "category": "故障诊断",
+        "difficulty": "medium"
+      },
+      {
+        "id": "fault_002",
+        "question": "机器人充不进电怎么办？",
+        "expected_sources": [
+          "故障排除.txt"
+        ],
+        "retrieved_sources": [
+          "扫地机器人100问2.txt",
+          "维护保养.txt",
+          "维护保养.txt"
+        ],
+        "hit_at_k": false,
+        "first_relevant_rank": null,
+        "latency_ms": 491.0,
+        "category": "故障诊断",
+        "difficulty": "medium"
+      },
+      {
+        "id": "fault_005",
+        "question": "机器人清扫时频繁碰撞家具怎么解决？",
+        "expected_sources": [
+          "故障排除.txt"
+        ],
+        "retrieved_sources": [
+          "故障排除.txt",
+          "维护保养.txt",
+          "维护保养.txt"
+        ],
+        "hit_at_k": true,
+        "first_relevant_rank": 1,
+        "latency_ms": 526.2,
+        "category": "故障诊断",
+        "difficulty": "medium"
+      },
+      {
+        "id": "fault_007",
+        "question": "拖地时水箱漏水怎么修？",
+        "expected_sources": [
+          "故障排除.txt"
+        ],
+        "retrieved_sources": [
+          "故障排除.txt",
+          "故障排除.txt",
+          "扫拖一体机器人100问.txt"
+        ],
+        "hit_at_k": true,
+        "first_relevant_rank": 1,
+        "latency_ms": 503.5,
+        "category": "故障诊断",
+        "difficulty": "medium"
+      },
+      {
+        "id": "multi_001",
+        "question": "机器人充电时指示灯闪烁无法正常充电，同时电池续航也大幅衰减，应该怎么处理？",
+        "expected_sources": [
+          "故障排除.txt"
+        ],
+        "retrieved_sources": [
+          "扫地机器人100问2.txt",
+          "扫地机器人100问2.txt",
+          "维护保养.txt"
+        ],
+        "hit_at_k": false,
+        "first_relevant_rank": null,
+        "latency_ms": 524.5,
+        "category": "多文档综合",
+        "difficulty": "hard"
+      },
+      {
+        "id": "multi_003",
+        "question": "机器人在木地板上工作刮伤地面，同时拖地后地面有水痕，怎么解决？",
+        "expected_sources": [
+          "故障排除.txt",
+          "维护保养.txt"
+        ],
+        "retrieved_sources": [
+          "故障排除.txt",
+          "故障排除.txt",
+          "故障排除.txt"
+        ],
+        "hit_at_k": true,
+        "first_relevant_rank": 1,
+        "latency_ms": 492.2,
+        "category": "多文档综合",
+        "difficulty": "hard"
+      },
+      {
+        "id": "fuzzy_001",
+        "question": "机器人不动了",
+        "expected_sources": [
+          "故障排除.txt"
+        ],
+        "retrieved_sources": [
+          "扫地机器人100问2.txt",
+          "扫拖一体机器人100问.txt",
+          "扫拖一体机器人100问.txt"
+        ],
+        "hit_at_k": false,
+        "first_relevant_rank": null,
+        "latency_ms": 484.2,
+        "category": "模糊表达",
+        "difficulty": "hard"
+      },
+      {
+        "id": "fuzzy_003",
+        "question": "机器人在地上画圈",
+        "expected_sources": [
+          "故障排除.txt"
+        ],
+        "retrieved_sources": [
+          "维护保养.txt",
+          "维护保养.txt",
+          "维护保养.txt"
+        ],
+        "hit_at_k": false,
+        "first_relevant_rank": null,
+        "latency_ms": 471.1,
+        "category": "模糊表达",
+        "difficulty": "hard"
+      },
+      {
+        "id": "distract_001",
+        "question": "机器人主刷不旋转怎么处理？",
+        "expected_sources": [
+          "故障排除.txt"
+        ],
+        "retrieved_sources": [
+          "维护保养.txt",
+          "故障排除.txt",
+          "故障排除.txt"
+        ],
+        "hit_at_k": true,
+        "first_relevant_rank": 2,
+        "latency_ms": 512.7,
+        "category": "干扰文档",
+        "difficulty": "medium"
+      },
+      {
+        "id": "distract_003",
+        "question": "机器人防跌落功能失效怎么办？",
+        "expected_sources": [
+          "故障排除.txt"
+        ],
+        "retrieved_sources": [
+          "扫地机器人100问2.txt",
+          "扫地机器人100问2.txt",
+          "故障排除.txt"
+        ],
+        "hit_at_k": true,
+        "first_relevant_rank": 3,
+        "latency_ms": 503.0,
+        "category": "干扰文档",
+        "difficulty": "medium"
+      },
+      {
+        "id": "followup_001",
+        "question": "机器人无法回充，已经清理了充电座周围的障碍物还是不行",
+        "expected_sources": [
+          "故障排除.txt"
+        ],
+        "retrieved_sources": [
+          "故障排除.txt",
+          "故障排除.txt",
+          "扫地机器人100问2.txt"
+        ],
+        "hit_at_k": true,
+        "first_relevant_rank": 1,
+        "latency_ms": 467.4,
+        "category": "多轮追问",
+        "difficulty": "hard"
+      },
+      {
+        "id": "fact_007",
+        "question": "HEPA滤网的清洁和更换周期是什么？",
+        "expected_sources": [
+          "维护保养.txt"
+        ],
+        "retrieved_sources": [
+          "扫地机器人100问.pdf",
+          "选购指南.txt",
+          "选购指南.txt"
+        ],
+        "hit_at_k": false,
+        "first_relevant_rank": null,
+        "latency_ms": 468.2,
+        "category": "事实查询",
+        "difficulty": "easy"
+      },
+      {
+        "id": "step_006",
+        "question": "机器人重新使用前需要做哪些检查？",
+        "expected_sources": [
+          "维护保养.txt"
+        ],
+        "retrieved_sources": [
+          "扫地机器人100问2.txt",
+          "扫地机器人100问2.txt",
+          "扫地机器人100问2.txt"
+        ],
+        "hit_at_k": false,
+        "first_relevant_rank": null,
+        "latency_ms": 465.7,
+        "category": "操作步骤",
+        "difficulty": "medium"
+      },
+      {
+        "id": "fault_009",
+        "question": "机器人工作时突然停机无法开机怎么处理？",
+        "expected_sources": [
+          "故障排除.txt"
+        ],
+        "retrieved_sources": [
+          "扫地机器人100问2.txt",
+          "扫地机器人100问2.txt",
+          "故障排除.txt"
+        ],
+        "hit_at_k": true,
+        "first_relevant_rank": 3,
+        "latency_ms": 463.3,
+        "category": "故障诊断",
+        "difficulty": "medium"
+      },
+      {
+        "id": "fault_011",
+        "question": "机器人发出烧焦味怎么紧急处理？",
+        "expected_sources": [
+          "故障排除.txt"
+        ],
+        "retrieved_sources": [
+          "故障排除.txt",
+          "故障排除.txt",
+          "故障排除.txt"
+        ],
+        "hit_at_k": true,
+        "first_relevant_rank": 1,
+        "latency_ms": 451.5,
+        "category": "故障诊断",
+        "difficulty": "hard"
+      },
+      {
+        "id": "fact_009",
+        "question": "机器人可以使用哪些清洁液？",
+        "expected_sources": [
+          "维护保养.txt"
+        ],
+        "retrieved_sources": [
+          "扫地机器人100问2.txt",
+          "扫地机器人100问2.txt",
+          "维护保养.txt"
+        ],
+        "hit_at_k": true,
+        "first_relevant_rank": 3,
+        "latency_ms": 483.6,
+        "category": "事实查询",
+        "difficulty": "easy"
+      },
+      {
+        "id": "multi_005",
+        "question": "冬天在北方使用扫地机器人需要注意什么？",
+        "expected_sources": [
+          "维护保养.txt"
+        ],
+        "retrieved_sources": [
+          "维护保养.txt",
+          "维护保养.txt",
+          "扫拖一体机器人100问.txt"
+        ],
+        "hit_at_k": true,
+        "first_relevant_rank": 1,
+        "latency_ms": 480.6,
+        "category": "多文档综合",
+        "difficulty": "hard"
+      },
+      {
+        "id": "fault_014",
+        "question": "机器人跨越门槛失败怎么处理？",
+        "expected_sources": [
+          "故障排除.txt"
+        ],
+        "retrieved_sources": [
+          "故障排除.txt",
+          "故障排除.txt",
+          "故障排除.txt"
+        ],
+        "hit_at_k": true,
+        "first_relevant_rank": 1,
+        "latency_ms": 519.4,
+        "category": "故障诊断",
+        "difficulty": "medium"
+      },
+      {
+        "id": "fact_011",
+        "question": "机器人长期不用时电池应该保持多少电量？",
+        "expected_sources": [
+          "维护保养.txt"
+        ],
+        "retrieved_sources": [
+          "选购指南.txt",
+          "选购指南.txt",
+          "维护保养.txt"
+        ],
+        "hit_at_k": true,
+        "first_relevant_rank": 3,
+        "latency_ms": 509.2,
+        "category": "事实查询",
+        "difficulty": "easy"
+      },
+      {
+        "id": "step_009",
+        "question": "如何清理机器人的充电触点？",
+        "expected_sources": [
+          "故障排除.txt",
+          "维护保养.txt"
+        ],
+        "retrieved_sources": [
+          "扫地机器人100问2.txt",
+          "扫地机器人100问2.txt",
+          "扫地机器人100问2.txt"
+        ],
+        "hit_at_k": false,
+        "first_relevant_rank": null,
+        "latency_ms": 512.4,
+        "category": "操作步骤",
+        "difficulty": "easy"
+      },
+      {
+        "id": "fault_016",
+        "question": "机器人清扫时频繁暂停是什么原因？",
+        "expected_sources": [
+          "故障排除.txt"
+        ],
+        "retrieved_sources": [
+          "扫地机器人100问2.txt",
+          "维护保养.txt",
+          "维护保养.txt"
+        ],
+        "hit_at_k": false,
+        "first_relevant_rank": null,
+        "latency_ms": 513.0,
+        "category": "故障诊断",
+        "difficulty": "medium"
+      },
+      {
+        "id": "fuzzy_006",
+        "question": "扫地机扫不干净",
+        "expected_sources": [
+          "故障排除.txt",
+          "维护保养.txt"
+        ],
+        "retrieved_sources": [
+          "故障排除.txt",
+          "故障排除.txt",
+          "选购指南.txt"
+        ],
+        "hit_at_k": true,
+        "first_relevant_rank": 1,
+        "latency_ms": 491.7,
+        "category": "模糊表达",
+        "difficulty": "hard"
+      }
+    ]
+  },
+  {
+    "label": "仅向量召回",
+    "top_k": 3,
+    "num_queries": 28,
+    "hit_rate_at_k": 0.6071,
+    "recall_at_k": 0.6071,
+    "mrr": 0.4464,
+    "latency": {
+      "avg_ms": 22.3,
+      "p95_ms": 24.8,
+      "min_ms": 20.4,
+      "max_ms": 26.7
+    },
+    "details": [
+      {
+        "id": "fact_001",
+        "question": "扫地机器人滤网多久更换一次？",
+        "expected_sources": [
+          "维护保养.txt"
+        ],
+        "retrieved_sources": [
+          "维护保养.txt",
+          "维护保养.txt",
+          "维护保养.txt"
+        ],
+        "hit_at_k": true,
+        "first_relevant_rank": 1,
+        "latency_ms": 21.8,
+        "category": "事实查询",
+        "difficulty": "easy"
+      },
+      {
+        "id": "fact_002",
+        "question": "扫地机器人的电池一般能用多久？",
+        "expected_sources": [
+          "维护保养.txt"
+        ],
+        "retrieved_sources": [
+          "维护保养.txt",
+          "维护保养.txt",
+          "维护保养.txt"
+        ],
+        "hit_at_k": true,
+        "first_relevant_rank": 1,
+        "latency_ms": 21.5,
+        "category": "事实查询",
+        "difficulty": "easy"
+      },
+      {
+        "id": "fact_005",
+        "question": "机器人充电座周围需要保持多少距离无遮挡？",
+        "expected_sources": [
+          "故障排除.txt"
+        ],
+        "retrieved_sources": [
+          "维护保养.txt",
+          "维护保养.txt",
+          "维护保养.txt"
+        ],
+        "hit_at_k": false,
+        "first_relevant_rank": null,
+        "latency_ms": 24.5,
+        "category": "事实查询",
+        "difficulty": "easy"
+      },
+      {
+        "id": "step_001",
+        "question": "如何清理扫地机器人的主刷？",
+        "expected_sources": [
+          "维护保养.txt"
+        ],
+        "retrieved_sources": [
+          "扫地机器人100问2.txt",
+          "扫地机器人100问2.txt",
+          "维护保养.txt"
+        ],
+        "hit_at_k": true,
+        "first_relevant_rank": 3,
+        "latency_ms": 22.2,
+        "category": "操作步骤",
+        "difficulty": "medium"
+      },
+      {
+        "id": "step_002",
+        "question": "拖地完成后如何保养拖布和水箱？",
+        "expected_sources": [
+          "维护保养.txt"
+        ],
+        "retrieved_sources": [
+          "维护保养.txt",
+          "维护保养.txt",
+          "扫拖一体机器人100问.txt"
+        ],
+        "hit_at_k": true,
+        "first_relevant_rank": 1,
+        "latency_ms": 21.7,
+        "category": "操作步骤",
+        "difficulty": "medium"
+      },
+      {
+        "id": "step_005",
+        "question": "机器人无法连接WiFi时应该怎么排查？",
+        "expected_sources": [
+          "故障排除.txt"
+        ],
+        "retrieved_sources": [
+          "维护保养.txt",
+          "维护保养.txt",
+          "故障排除.txt"
+        ],
+        "hit_at_k": true,
+        "first_relevant_rank": 3,
+        "latency_ms": 21.8,
+        "category": "操作步骤",
+        "difficulty": "medium"
+      },
+      {
+        "id": "fault_001",
+        "question": "扫地机器人无法回充应该检查什么？",
+        "expected_sources": [
+          "故障排除.txt"
+        ],
+        "retrieved_sources": [
+          "扫拖一体机器人100问.txt",
+          "扫拖一体机器人100问.txt",
+          "扫地机器人100问2.txt"
+        ],
+        "hit_at_k": false,
+        "first_relevant_rank": null,
+        "latency_ms": 22.4,
+        "category": "故障诊断",
+        "difficulty": "medium"
+      },
+      {
+        "id": "fault_002",
+        "question": "机器人充不进电怎么办？",
+        "expected_sources": [
+          "故障排除.txt"
+        ],
+        "retrieved_sources": [
+          "维护保养.txt",
+          "维护保养.txt",
+          "维护保养.txt"
+        ],
+        "hit_at_k": false,
+        "first_relevant_rank": null,
+        "latency_ms": 26.7,
+        "category": "故障诊断",
+        "difficulty": "medium"
+      },
+      {
+        "id": "fault_005",
+        "question": "机器人清扫时频繁碰撞家具怎么解决？",
+        "expected_sources": [
+          "故障排除.txt"
+        ],
+        "retrieved_sources": [
+          "扫拖一体机器人100问.txt",
+          "扫拖一体机器人100问.txt",
+          "维护保养.txt"
+        ],
+        "hit_at_k": false,
+        "first_relevant_rank": null,
+        "latency_ms": 22.0,
+        "category": "故障诊断",
+        "difficulty": "medium"
+      },
+      {
+        "id": "fault_007",
+        "question": "拖地时水箱漏水怎么修？",
+        "expected_sources": [
+          "故障排除.txt"
+        ],
+        "retrieved_sources": [
+          "扫拖一体机器人100问.txt",
+          "扫拖一体机器人100问.txt",
+          "故障排除.txt"
+        ],
+        "hit_at_k": true,
+        "first_relevant_rank": 3,
+        "latency_ms": 22.0,
+        "category": "故障诊断",
+        "difficulty": "medium"
+      },
+      {
+        "id": "multi_001",
+        "question": "机器人充电时指示灯闪烁无法正常充电，同时电池续航也大幅衰减，应该怎么处理？",
+        "expected_sources": [
+          "故障排除.txt"
+        ],
+        "retrieved_sources": [
+          "扫地机器人100问2.txt",
+          "扫地机器人100问2.txt",
+          "维护保养.txt"
+        ],
+        "hit_at_k": false,
+        "first_relevant_rank": null,
+        "latency_ms": 22.9,
+        "category": "多文档综合",
+        "difficulty": "hard"
+      },
+      {
+        "id": "multi_003",
+        "question": "机器人在木地板上工作刮伤地面，同时拖地后地面有水痕，怎么解决？",
+        "expected_sources": [
+          "故障排除.txt",
+          "维护保养.txt"
+        ],
+        "retrieved_sources": [
+          "扫拖一体机器人100问.txt",
+          "扫拖一体机器人100问.txt",
+          "扫拖一体机器人100问.txt"
+        ],
+        "hit_at_k": false,
+        "first_relevant_rank": null,
+        "latency_ms": 23.9,
+        "category": "多文档综合",
+        "difficulty": "hard"
+      },
+      {
+        "id": "fuzzy_001",
+        "question": "机器人不动了",
+        "expected_sources": [
+          "故障排除.txt"
+        ],
+        "retrieved_sources": [
+          "扫地机器人100问2.txt",
+          "扫地机器人100问2.txt",
+          "故障排除.txt"
+        ],
+        "hit_at_k": true,
+        "first_relevant_rank": 3,
+        "latency_ms": 20.7,
+        "category": "模糊表达",
+        "difficulty": "hard"
+      },
+      {
+        "id": "fuzzy_003",
+        "question": "机器人在地上画圈",
+        "expected_sources": [
+          "故障排除.txt"
+        ],
+        "retrieved_sources": [
+          "扫拖一体机器人100问.txt",
+          "扫拖一体机器人100问.txt",
+          "维护保养.txt"
+        ],
+        "hit_at_k": false,
+        "first_relevant_rank": null,
+        "latency_ms": 22.4,
+        "category": "模糊表达",
+        "difficulty": "hard"
+      },
+      {
+        "id": "distract_001",
+        "question": "机器人主刷不旋转怎么处理？",
+        "expected_sources": [
+          "故障排除.txt"
+        ],
+        "retrieved_sources": [
+          "故障排除.txt",
+          "故障排除.txt",
+          "扫拖一体机器人100问.txt"
+        ],
+        "hit_at_k": true,
+        "first_relevant_rank": 1,
+        "latency_ms": 22.0,
+        "category": "干扰文档",
+        "difficulty": "medium"
+      },
+      {
+        "id": "distract_003",
+        "question": "机器人防跌落功能失效怎么办？",
+        "expected_sources": [
+          "故障排除.txt"
+        ],
+        "retrieved_sources": [
+          "故障排除.txt",
+          "故障排除.txt",
+          "故障排除.txt"
+        ],
+        "hit_at_k": true,
+        "first_relevant_rank": 1,
+        "latency_ms": 21.4,
+        "category": "干扰文档",
+        "difficulty": "medium"
+      },
+      {
+        "id": "followup_001",
+        "question": "机器人无法回充，已经清理了充电座周围的障碍物还是不行",
+        "expected_sources": [
+          "故障排除.txt"
+        ],
+        "retrieved_sources": [
+          "扫地机器人100问2.txt",
+          "扫地机器人100问2.txt",
+          "故障排除.txt"
+        ],
+        "hit_at_k": true,
+        "first_relevant_rank": 3,
+        "latency_ms": 23.3,
+        "category": "多轮追问",
+        "difficulty": "hard"
+      },
+      {
+        "id": "fact_007",
+        "question": "HEPA滤网的清洁和更换周期是什么？",
+        "expected_sources": [
+          "维护保养.txt"
+        ],
+        "retrieved_sources": [
+          "扫地机器人100问.pdf",
+          "维护保养.txt",
+          "维护保养.txt"
+        ],
+        "hit_at_k": true,
+        "first_relevant_rank": 2,
+        "latency_ms": 21.4,
+        "category": "事实查询",
+        "difficulty": "easy"
+      },
+      {
+        "id": "step_006",
+        "question": "机器人重新使用前需要做哪些检查？",
+        "expected_sources": [
+          "维护保养.txt"
+        ],
+        "retrieved_sources": [
+          "维护保养.txt",
+          "维护保养.txt",
+          "扫地机器人100问2.txt"
+        ],
+        "hit_at_k": true,
+        "first_relevant_rank": 1,
+        "latency_ms": 20.4,
+        "category": "操作步骤",
+        "difficulty": "medium"
+      },
+      {
+        "id": "fault_009",
+        "question": "机器人工作时突然停机无法开机怎么处理？",
+        "expected_sources": [
+          "故障排除.txt"
+        ],
+        "retrieved_sources": [
+          "扫地机器人100问2.txt",
+          "扫地机器人100问2.txt",
+          "故障排除.txt"
+        ],
+        "hit_at_k": true,
+        "first_relevant_rank": 3,
+        "latency_ms": 23.0,
+        "category": "故障诊断",
+        "difficulty": "medium"
+      },
+      {
+        "id": "fault_011",
+        "question": "机器人发出烧焦味怎么紧急处理？",
+        "expected_sources": [
+          "故障排除.txt"
+        ],
+        "retrieved_sources": [
+          "故障排除.txt",
+          "故障排除.txt",
+          "维护保养.txt"
+        ],
+        "hit_at_k": true,
+        "first_relevant_rank": 1,
+        "latency_ms": 21.6,
+        "category": "故障诊断",
+        "difficulty": "hard"
+      },
+      {
+        "id": "fact_009",
+        "question": "机器人可以使用哪些清洁液？",
+        "expected_sources": [
+          "维护保养.txt"
+        ],
+        "retrieved_sources": [
+          "维护保养.txt",
+          "维护保养.txt",
+          "扫地机器人100问.pdf"
+        ],
+        "hit_at_k": true,
+        "first_relevant_rank": 1,
+        "latency_ms": 21.9,
+        "category": "事实查询",
+        "difficulty": "easy"
+      },
+      {
+        "id": "multi_005",
+        "question": "冬天在北方使用扫地机器人需要注意什么？",
+        "expected_sources": [
+          "维护保养.txt"
+        ],
+        "retrieved_sources": [
+          "扫拖一体机器人100问.txt",
+          "扫拖一体机器人100问.txt",
+          "扫地机器人100问2.txt"
+        ],
+        "hit_at_k": false,
+        "first_relevant_rank": null,
+        "latency_ms": 21.4,
+        "category": "多文档综合",
+        "difficulty": "hard"
+      },
+      {
+        "id": "fault_014",
+        "question": "机器人跨越门槛失败怎么处理？",
+        "expected_sources": [
+          "故障排除.txt"
+        ],
+        "retrieved_sources": [
+          "故障排除.txt",
+          "故障排除.txt",
+          "故障排除.txt"
+        ],
+        "hit_at_k": true,
+        "first_relevant_rank": 1,
+        "latency_ms": 22.1,
+        "category": "故障诊断",
+        "difficulty": "medium"
+      },
+      {
+        "id": "fact_011",
+        "question": "机器人长期不用时电池应该保持多少电量？",
+        "expected_sources": [
+          "维护保养.txt"
+        ],
+        "retrieved_sources": [
+          "维护保养.txt",
+          "维护保养.txt",
+          "维护保养.txt"
+        ],
+        "hit_at_k": true,
+        "first_relevant_rank": 1,
+        "latency_ms": 24.8,
+        "category": "事实查询",
+        "difficulty": "easy"
+      },
+      {
+        "id": "step_009",
+        "question": "如何清理机器人的充电触点？",
+        "expected_sources": [
+          "故障排除.txt",
+          "维护保养.txt"
+        ],
+        "retrieved_sources": [
+          "扫地机器人100问2.txt",
+          "扫地机器人100问2.txt",
+          "扫地机器人100问2.txt"
+        ],
+        "hit_at_k": false,
+        "first_relevant_rank": null,
+        "latency_ms": 21.1,
+        "category": "操作步骤",
+        "difficulty": "easy"
+      },
+      {
+        "id": "fault_016",
+        "question": "机器人清扫时频繁暂停是什么原因？",
+        "expected_sources": [
+          "故障排除.txt"
+        ],
+        "retrieved_sources": [
+          "维护保养.txt",
+          "维护保养.txt",
+          "维护保养.txt"
+        ],
+        "hit_at_k": false,
+        "first_relevant_rank": null,
+        "latency_ms": 22.4,
+        "category": "故障诊断",
+        "difficulty": "medium"
+      },
+      {
+        "id": "fuzzy_006",
+        "question": "扫地机扫不干净",
+        "expected_sources": [
+          "故障排除.txt",
+          "维护保养.txt"
+        ],
+        "retrieved_sources": [
+          "选购指南.txt",
+          "选购指南.txt",
+          "扫拖一体机器人100问.txt"
+        ],
+        "hit_at_k": false,
+        "first_relevant_rank": null,
+        "latency_ms": 20.5,
+        "category": "模糊表达",
+        "difficulty": "hard"
+      }
+    ]
+  }
+]

@@ -131,7 +131,7 @@ describe("useHandoff", () => {
       await result.current.refreshStatus();
     });
     await waitFor(() => {
-      expect(mockedFetch).toHaveBeenCalledWith("tk-sse", "k-sse-refresh");
+      expect(mockedFetch).toHaveBeenCalledWith("tk-sse", "k-sse-refresh", expect.any(AbortSignal));
       expect(result.current.state.status).toBe("processing");
       expect(result.current.state.reply).toBe("在处理");
     });
@@ -191,7 +191,7 @@ describe("useHandoff", () => {
       await result.current.refreshStatus();
     });
     await waitFor(() => {
-      expect(mockedFetch).toHaveBeenCalledWith("tk-123", "secret-key-abc");
+      expect(mockedFetch).toHaveBeenCalledWith("tk-123", "secret-key-abc", expect.any(AbortSignal));
       expect(result.current.state.status).toBe("processing");
       expect(result.current.state.reply).toBe("我在处理");
     });
@@ -203,5 +203,39 @@ describe("useHandoff", () => {
       result.current.suggestHandoff("您可能需要人工协助");
     });
     expect(result.current.state.notice).toBe("您可能需要人工协助");
+  });
+
+  it("reset 清空工单与凭证，并丢弃迟到的刷新响应", async () => {
+    mockedCreate.mockResolvedValue(makeTicket());
+    const { result } = render(true);
+    await act(async () => {
+      await result.current.requestHandoff({ user_question: "设备故障" });
+    });
+    expect(result.current.state.ticketId).toBe("tk-123");
+    expect(result.current.getAccessKey()).toBe("secret-key-abc");
+
+    let release!: (value: HandoffTicket) => void;
+    mockedFetch.mockImplementation(
+      () => new Promise((resolve) => {
+        release = resolve;
+      }) as never
+    );
+    act(() => {
+      void result.current.refreshStatus();
+    });
+    act(() => {
+      result.current.reset();
+    });
+    await act(async () => {
+      release(makeTicket({ status: "processing" }));
+      await Promise.resolve();
+    });
+
+    expect(result.current.state.ticketId).toBeNull();
+    expect(result.current.state.status).toBeNull();
+    expect(result.current.state.notice).toBeNull();
+    expect(result.current.getAccessKey()).toBeNull();
+    expect(result.current.state.hasAccessKey).toBe(false);
+    expect(result.current.state.canRequest).toBe(true);
   });
 });

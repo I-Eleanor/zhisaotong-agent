@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 # ---------- 构建阶段：用 Node 构建 React 静态产物 ----------
-FROM node:20-alpine AS builder
+FROM node:24.13.0-alpine AS builder
 
 WORKDIR /app
 

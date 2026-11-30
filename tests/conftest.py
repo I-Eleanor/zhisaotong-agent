@@ -24,6 +24,8 @@ if str(PROJECT_ROOT) not in sys.path:
 class FakeEmbeddings:
     """确定性 Embedding：同一文本永远得到同一向量，无需任何模型权重。"""
 
+    kb_embedding_identity = "tests:sha256-fake-v1"
+
     def __init__(self, dim: int = 32):
         self.dim = dim
 
@@ -94,6 +96,51 @@ class CannedOrchestrator:
         yield {"type": "done", "agent": "conversation", "content": ""}
 
 
+# --------------------------------------------------------------------- 桩同步队列
+class StubKbSync:
+    """API 测试用：只记录排队请求，绝不启动构建线程 / 触碰真实向量库。"""
+
+    def __init__(self):
+        self.requests: list[dict] = []
+        self.closed = False
+
+    def request_sync(self, trigger="manual", note="", debounce=None):
+        job = {
+            "job_id": f"stub-job-{len(self.requests) + 1}",
+            "trigger": trigger,
+            "status": "queued",
+            "coalesced": 0,
+            "triggers": [trigger],
+        }
+        self.requests.append(job)
+        return job
+
+    def get_job(self, job_id):
+        for job in self.requests:
+            if job["job_id"] == job_id:
+                return job
+        return None
+
+    def status(self):
+        return {
+            "service": {"stopping": False, "single_process": True, "queue_capacity": 1},
+            "queue": {"running": None, "pending": None, "recent": []},
+            "poller": {"enabled": False, "running": False},
+            "manifest": {"available": False, "reason": "not_initialized"},
+            "active": {"available": False, "error_code": "index_unavailable"},
+            "last_success_at": None,
+        }
+
+    def start_poller(self):
+        return False
+
+    def stop(self, timeout=None):
+        self.closed = True
+
+    def close(self):
+        self.stop()
+
+
 # --------------------------------------------------------------------- 自动打桩模型
 @pytest.fixture(autouse=True)
 def mock_models(monkeypatch):
@@ -124,6 +171,27 @@ def direct_device_provider(monkeypatch):
     diagnostic_tools.reset_device_data_provider()
     yield
     diagnostic_tools.reset_device_data_provider()
+
+
+# --------------------------------------------------------------------- 诊断状态库隔离
+@pytest.fixture(autouse=True)
+def isolated_diagnosis_db(monkeypatch, tmp_path):
+    """每个测试独立 SQLite 诊断库：不写项目 data/，测试间零状态串扰。"""
+    monkeypatch.setenv("DIAGNOSIS_DB_PATH", str(tmp_path / "diagnosis_state.db"))
+    yield
+
+
+# --------------------------------------------------------------------- 限流隔离
+@pytest.fixture(autouse=True)
+def reset_rate_limiter():
+    """每个测试重置 slowapi 计数：避免同一进程内多个用例互相触发 429。"""
+    try:
+        from api.security import limiter
+
+        limiter.reset()
+    except Exception:
+        pass
+    yield
 
 
 # --------------------------------------------------------------------- 临时向量库
@@ -161,5 +229,7 @@ def api_client(monkeypatch):
 
     container = AppContainer()
     container._orchestrator = CannedOrchestrator()
+    # 同步队列用记录型桩：上传/删除测试不启动真实构建线程
+    container._kb_sync = StubKbSync()
     monkeypatch.setattr(app.state, "container", container, raising=False)
     return TestClient(app)
